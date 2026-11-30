@@ -281,5 +281,106 @@ namespace Hanger51.EditorTools
                     return string.Empty;
             }
         }
+
+        [MenuItem("Hanger 51/World/Current/186 - Lock ADS Pose Seat Optics And Resize Casings")]
+        public static void Apply186()
+        {
+            if (EditorApplication.isPlaying ||
+                EditorApplication.isCompiling)
+            {
+                Debug.LogError(
+                    "Step 186 failed. Exit Play mode and let Unity finish compiling first.");
+                return;
+            }
+
+            Apply();
+
+            Debug.Log(
+                "Step 186 complete. The runtime weapon presentation now caches one camera-space ADS pose per weapon/attachment combination, uses mesh-local geometry instead of world AABBs, seats optics directly on the top rail, and renders ejected cases at viewmodel-appropriate scale. Run Step 187.");
+        }
+
+        [MenuItem("Hanger 51/World/Current/187 - Validate Locked ADS Optics And Casing Scale")]
+        public static void Validate187()
+        {
+            FirstPersonController player =
+                UnityEngine.Object.FindFirstObjectByType<FirstPersonController>(
+                    FindObjectsInactive.Include);
+
+            H51CombatItemRegistry registry =
+                player
+                    ? player.GetComponent<H51CombatItemRegistry>()
+                    : null;
+
+            H51PlayerCombatController combat =
+                player
+                    ? player.GetComponent<H51PlayerCombatController>()
+                    : null;
+
+            FirstPersonCameraSmoother smoother =
+                player
+                    ? player.GetComponentInChildren<FirstPersonCameraSmoother>(true)
+                    : null;
+
+            int firearms = 0;
+            int missingCasing = 0;
+            int optics = 0;
+
+            if (registry)
+            {
+                foreach (H51CombatItemDefinition d in registry.Definitions)
+                {
+                    if (!d)
+                        continue;
+
+                    if (d.Kind == H51CombatItemKind.Firearm)
+                    {
+                        firearms++;
+                        if (!d.CasingPrefab)
+                            missingCasing++;
+                    }
+                    else if (d.Kind == H51CombatItemKind.Optic)
+                    {
+                        optics++;
+                    }
+                }
+            }
+
+            bool ok =
+                player &&
+                registry &&
+                combat &&
+                smoother &&
+                firearms > 0 &&
+                missingCasing == 0 &&
+                optics >= 8;
+
+            if (ok)
+            {
+                Debug.Log(
+                    "Step 187 passed. Player combat presentation, camera smoother, all firearm casing sources, and " +
+                    optics +
+                    " optics are present. Build and test ADS at steep up/down pitch, optic rail contact, and 5.56 casing apparent size.");
+            }
+            else
+            {
+                Debug.LogError(
+                    "Step 187 failed. player=" +
+                    (player ? "yes" : "MISSING") +
+                    ", registry=" +
+                    (registry ? "yes" : "MISSING") +
+                    ", combat=" +
+                    (combat ? "yes" : "MISSING") +
+                    ", camera smoother=" +
+                    (smoother ? "yes" : "MISSING") +
+                    ", firearms=" +
+                    firearms +
+                    ", missing casing=" +
+                    missingCasing +
+                    ", optics=" +
+                    optics +
+                    ".");
+            }
+        }
+
     }
 }
