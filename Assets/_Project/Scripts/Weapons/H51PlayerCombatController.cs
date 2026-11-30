@@ -51,6 +51,10 @@ namespace Hanger51.Weapons
         string statusMessage = string.Empty;
         float statusUntil;
         int presentationSignature;
+        GameObject cachedAdsOwner;
+        int cachedAdsSignature = int.MinValue;
+        Vector3 cachedAdsPosition;
+        bool cachedAdsValid;
         int shotSequenceCounter;
         bool wasAiming;
         Transform handgunSlide;
@@ -276,7 +280,8 @@ namespace Hanger51.Weapons
 
             float targetLength =
                 CartridgeCaseLength(
-                    activeDefinition.Cartridge);
+                    activeDefinition.Cartridge) *
+                .40f;
 
             float mass =
                 CartridgeCaseMass(
@@ -296,9 +301,9 @@ namespace Hanger51.Weapons
 
             casing.transform.position =
                 playerCamera.transform.position +
-                playerCamera.transform.forward*.34f +
-                playerCamera.transform.right*.16f -
-                playerCamera.transform.up*.08f;
+                playerCamera.transform.forward*.46f +
+                playerCamera.transform.right*.18f -
+                playerCamera.transform.up*.06f;
 
             casing.transform.rotation =
                 playerCamera.transform.rotation *
@@ -558,6 +563,7 @@ namespace Hanger51.Weapons
             handgunSlideOwner = null;
             handgunSlideCycle = 0f;
             presentationSignature = 0;
+            InvalidateAdsPose();
 
             if (activeDefinition &&
                 activeDefinition.Kind == H51CombatItemKind.Firearm)
@@ -1068,6 +1074,7 @@ namespace Hanger51.Weapons
                     model.transform.localScale;
 
                 presentationSignature = 0;
+                InvalidateAdsPose();
             }
             else if (model.transform.parent != playerCamera.transform)
             {
@@ -1098,6 +1105,7 @@ namespace Hanger51.Weapons
 
                 presentationSignature =
                     signature;
+                InvalidateAdsPose();
             }
 
             Vector3 hip =
@@ -1112,10 +1120,11 @@ namespace Hanger51.Weapons
                         : .42f);
 
             Vector3 ads =
-                ResolveAdsPosition(
+                GetStableAdsPosition(
                     model,
                     activeState,
-                    hip);
+                    hip,
+                    signature);
 
             model.transform.localPosition =
                 Vector3.Lerp(
@@ -1213,20 +1222,23 @@ namespace Hanger51.Weapons
             visual.transform.localScale =
                 attachment.AttachmentScale;
 
-            PlaceAttachmentByBounds(
-                weaponModel,
-                visual,
-                slot,
-                ResolveAttachmentMount(
-                    weaponModel,
-                    slot) +
-                mountOffset);
-
             if (slot == H51AttachmentSlot.Optic)
             {
-                SnapOpticToTopRail(
+                PlaceOpticDirectlyOnRail(
                     weaponModel,
-                    visual);
+                    visual,
+                    mountOffset);
+            }
+            else
+            {
+                PlaceAttachmentByBounds(
+                    weaponModel,
+                    visual,
+                    slot,
+                    ResolveAttachmentMount(
+                        weaponModel,
+                        slot) +
+                    mountOffset);
             }
 
             Collider[] colliders =
@@ -1246,55 +1258,19 @@ namespace Hanger51.Weapons
             H51AttachmentSlot slot,
             Vector3 targetMount)
         {
-            if (!weaponModel || !attachmentVisual)
+            if (!weaponModel ||
+                !attachmentVisual)
                 return;
 
-            Renderer[] renderers =
-                attachmentVisual.GetComponentsInChildren<Renderer>(true);
-
-            if (renderers.Length == 0)
+            Bounds bounds;
+            if (!TryGetHierarchyBoundsInFrame(
+                    attachmentVisual,
+                    weaponModel.transform,
+                    null,
+                    out bounds))
             {
-                attachmentVisual.transform.localPosition = targetMount;
-                return;
-            }
-
-            Transform frame = weaponModel.transform;
-            bool haveBounds = false;
-            Bounds bounds = new Bounds(Vector3.zero,Vector3.zero);
-
-            for (int i=0;i<renderers.Length;i++)
-            {
-                Bounds world = renderers[i].bounds;
-                Vector3 min = world.min;
-                Vector3 max = world.max;
-                Vector3[] corners =
-                {
-                    new Vector3(min.x,min.y,min.z),
-                    new Vector3(min.x,min.y,max.z),
-                    new Vector3(min.x,max.y,min.z),
-                    new Vector3(min.x,max.y,max.z),
-                    new Vector3(max.x,min.y,min.z),
-                    new Vector3(max.x,min.y,max.z),
-                    new Vector3(max.x,max.y,min.z),
-                    new Vector3(max.x,max.y,max.z)
-                };
-
-                for (int j=0;j<corners.Length;j++)
-                {
-                    Vector3 local = frame.InverseTransformPoint(corners[j]);
-                    if (!haveBounds)
-                    {
-                        bounds = new Bounds(local,Vector3.zero);
-                        haveBounds = true;
-                    }
-                    else
-                        bounds.Encapsulate(local);
-                }
-            }
-
-            if (!haveBounds)
-            {
-                attachmentVisual.transform.localPosition = targetMount;
+                attachmentVisual.transform.localPosition =
+                    targetMount;
                 return;
             }
 
@@ -1302,17 +1278,7 @@ namespace Hanger51.Weapons
 
             switch (slot)
             {
-                case H51AttachmentSlot.Optic:
-                    attachmentPoint =
-                        new Vector3(
-                            bounds.center.x,
-                            bounds.min.y,
-                            bounds.center.z);
-                    break;
-
                 case H51AttachmentSlot.Muzzle:
-                    // Barrel points toward -X in the corrected weapon view;
-                    // align the rear/+X end of the muzzle device to the barrel.
                     attachmentPoint =
                         new Vector3(
                             bounds.max.x,
@@ -1329,7 +1295,8 @@ namespace Hanger51.Weapons
                     break;
 
                 default:
-                    attachmentPoint = bounds.center;
+                    attachmentPoint =
+                        bounds.center;
                     break;
             }
 
@@ -1338,9 +1305,10 @@ namespace Hanger51.Weapons
                 attachmentPoint;
         }
 
-        static void SnapOpticToTopRail(
+        static void PlaceOpticDirectlyOnRail(
             GameObject weaponModel,
-            GameObject opticVisual)
+            GameObject opticVisual,
+            Vector3 authoredMountOffset)
         {
             if (!weaponModel ||
                 !opticVisual)
@@ -1350,139 +1318,146 @@ namespace Hanger51.Weapons
                 weaponModel.transform.Find(
                     "H51 Runtime Attachments");
 
-            Renderer[] weaponRenderers =
-                weaponModel.GetComponentsInChildren<Renderer>(true);
+            Bounds weaponBounds;
+            Bounds opticBounds;
 
-            bool haveWeaponBounds = false;
-            Bounds weaponBounds =
-                new Bounds(
-                    Vector3.zero,
-                    Vector3.zero);
-
-            for (int i=0;i<weaponRenderers.Length;i++)
-            {
-                Renderer renderer =
-                    weaponRenderers[i];
-
-                if (!renderer ||
-                    (attachmentRoot &&
-                     renderer.transform.IsChildOf(
-                         attachmentRoot)))
-                    continue;
-
-                EncapsulateRendererInLocalFrame(
+            if (!TryGetHierarchyBoundsInFrame(
+                    weaponModel,
                     weaponModel.transform,
-                    renderer,
-                    ref weaponBounds,
-                    ref haveWeaponBounds);
-            }
-
-            Renderer[] opticRenderers =
-                opticVisual.GetComponentsInChildren<Renderer>(true);
-
-            bool haveOpticBounds = false;
-            Bounds opticBounds =
-                new Bounds(
-                    Vector3.zero,
-                    Vector3.zero);
-
-            for (int i=0;i<opticRenderers.Length;i++)
-            {
-                Renderer renderer =
-                    opticRenderers[i];
-
-                if (!renderer)
-                    continue;
-
-                EncapsulateRendererInLocalFrame(
+                    attachmentRoot,
+                    out weaponBounds) ||
+                !TryGetHierarchyBoundsInFrame(
+                    opticVisual,
                     weaponModel.transform,
-                    renderer,
-                    ref opticBounds,
-                    ref haveOpticBounds);
-            }
-
-            if (!haveWeaponBounds ||
-                !haveOpticBounds)
+                    null,
+                    out opticBounds))
                 return;
 
-            float railY =
-                weaponBounds.max.y +
-                Mathf.Max(
-                    .002f,
-                    weaponBounds.size.y*.008f);
+            // Use the weapon mesh itself as the rail reference. The authored
+            // Y offset is intentionally ignored here: imported pack origins
+            // and old generic mount offsets were the source of optics floating
+            // well above the receiver. X/Z offsets remain useful for fore/aft
+            // and lateral tuning.
+            Vector3 railPoint =
+                new Vector3(
+                    weaponBounds.center.x -
+                    weaponBounds.extents.x*.06f +
+                    authoredMountOffset.x,
+                    weaponBounds.max.y +
+                    Mathf.Max(
+                        .0015f,
+                        weaponBounds.size.y*.006f),
+                    weaponBounds.center.z +
+                    authoredMountOffset.z);
 
-            float verticalCorrection =
-                railY -
-                opticBounds.min.y;
-
-            // Clamp the correction so a malformed imported origin cannot send
-            // the optic meters away from the receiver.
-            verticalCorrection =
-                Mathf.Clamp(
-                    verticalCorrection,
-                    -weaponBounds.size.y*.60f,
-                    weaponBounds.size.y*.60f);
+            Vector3 opticBottomCenter =
+                new Vector3(
+                    opticBounds.center.x,
+                    opticBounds.min.y,
+                    opticBounds.center.z);
 
             opticVisual.transform.localPosition +=
-                Vector3.up*
-                verticalCorrection;
+                railPoint -
+                opticBottomCenter;
 
-            // Recheck after the first correction and force any remaining
-            // excessive air gap down to the rail plane.
-            haveOpticBounds = false;
-            opticBounds =
-                new Bounds(
-                    Vector3.zero,
-                    Vector3.zero);
-
-            for (int i=0;i<opticRenderers.Length;i++)
-            {
-                Renderer renderer =
-                    opticRenderers[i];
-
-                if (!renderer)
-                    continue;
-
-                EncapsulateRendererInLocalFrame(
+            // One stable local-space verification pass. This is not a
+            // frame-to-frame solver; it only runs when the attachment is built.
+            if (TryGetHierarchyBoundsInFrame(
+                    opticVisual,
                     weaponModel.transform,
-                    renderer,
-                    ref opticBounds,
-                    ref haveOpticBounds);
-            }
-
-            if (haveOpticBounds)
+                    null,
+                    out opticBounds))
             {
-                float maxAllowedGap =
+                float desiredBottom =
+                    weaponBounds.max.y +
                     Mathf.Max(
-                        .006f,
-                        weaponBounds.size.y*.035f);
+                        .0015f,
+                        weaponBounds.size.y*.006f);
 
-                float gap =
-                    opticBounds.min.y -
-                    weaponBounds.max.y;
-
-                if (gap > maxAllowedGap)
-                {
-                    opticVisual.transform.localPosition +=
-                        Vector3.down*
-                        (gap-maxAllowedGap);
-                }
+                opticVisual.transform.localPosition +=
+                    Vector3.up*
+                    (desiredBottom-opticBounds.min.y);
             }
         }
 
-        static void EncapsulateRendererInLocalFrame(
+        static bool TryGetHierarchyBoundsInFrame(
+            GameObject hierarchyRoot,
+            Transform frame,
+            Transform excludedRoot,
+            out Bounds bounds)
+        {
+            bounds =
+                new Bounds(
+                    Vector3.zero,
+                    Vector3.zero);
+
+            bool haveBounds = false;
+
+            if (!hierarchyRoot ||
+                !frame)
+                return false;
+
+            Renderer[] renderers =
+                hierarchyRoot.GetComponentsInChildren<Renderer>(true);
+
+            for (int i=0;i<renderers.Length;i++)
+            {
+                Renderer renderer =
+                    renderers[i];
+
+                if (!renderer ||
+                    (excludedRoot &&
+                     renderer.transform.IsChildOf(
+                         excludedRoot)))
+                    continue;
+
+                EncapsulateRendererMeshBounds(
+                    frame,
+                    renderer,
+                    ref bounds,
+                    ref haveBounds);
+            }
+
+            return haveBounds;
+        }
+
+        static void EncapsulateRendererMeshBounds(
             Transform frame,
             Renderer renderer,
             ref Bounds bounds,
             ref bool haveBounds)
         {
-            Bounds world =
-                renderer.bounds;
+            if (!frame ||
+                !renderer)
+                return;
+
+            Bounds local;
+
+            MeshFilter meshFilter =
+                renderer.GetComponent<MeshFilter>();
+
+            if (meshFilter &&
+                meshFilter.sharedMesh)
+            {
+                local =
+                    meshFilter.sharedMesh.bounds;
+            }
+            else
+            {
+                SkinnedMeshRenderer skinned =
+                    renderer as SkinnedMeshRenderer;
+
+                if (!skinned)
+                    return;
+
+                local =
+                    skinned.localBounds;
+            }
 
             Vector3 min =
-                world.min;
+                local.min;
             Vector3 max =
-                world.max;
+                local.max;
 
             Vector3[] corners =
             {
@@ -1498,15 +1473,19 @@ namespace Hanger51.Weapons
 
             for (int i=0;i<corners.Length;i++)
             {
-                Vector3 local =
-                    frame.InverseTransformPoint(
+                Vector3 world =
+                    renderer.transform.TransformPoint(
                         corners[i]);
+
+                Vector3 framed =
+                    frame.InverseTransformPoint(
+                        world);
 
                 if (!haveBounds)
                 {
                     bounds =
                         new Bounds(
-                            local,
+                            framed,
                             Vector3.zero);
 
                     haveBounds = true;
@@ -1514,7 +1493,7 @@ namespace Hanger51.Weapons
                 else
                 {
                     bounds.Encapsulate(
-                        local);
+                        framed);
                 }
             }
         }
@@ -1526,73 +1505,29 @@ namespace Hanger51.Weapons
             if (!model)
                 return Vector3.zero;
 
-            Renderer[] renderers =
-                model.GetComponentsInChildren<Renderer>(true);
-
-            bool haveBounds = false;
-            Bounds localBounds = new Bounds(Vector3.zero,Vector3.zero);
-
             Transform attachmentRoot =
-                model.transform.Find("H51 Runtime Attachments");
+                model.transform.Find(
+                    "H51 Runtime Attachments");
 
-            for (int i=0;i<renderers.Length;i++)
-            {
-                Renderer renderer = renderers[i];
-                if (!renderer ||
-                    (attachmentRoot &&
-                     renderer.transform.IsChildOf(attachmentRoot)))
-                    continue;
+            Bounds localBounds;
 
-                Bounds world = renderer.bounds;
-                Vector3 min = world.min;
-                Vector3 max = world.max;
-
-                Vector3[] corners =
-                {
-                    new Vector3(min.x,min.y,min.z),
-                    new Vector3(min.x,min.y,max.z),
-                    new Vector3(min.x,max.y,min.z),
-                    new Vector3(min.x,max.y,max.z),
-                    new Vector3(max.x,min.y,min.z),
-                    new Vector3(max.x,min.y,max.z),
-                    new Vector3(max.x,max.y,min.z),
-                    new Vector3(max.x,max.y,max.z)
-                };
-
-                for (int c=0;c<corners.Length;c++)
-                {
-                    Vector3 local =
-                        model.transform.InverseTransformPoint(corners[c]);
-
-                    if (!haveBounds)
-                    {
-                        localBounds = new Bounds(local,Vector3.zero);
-                        haveBounds = true;
-                    }
-                    else
-                        localBounds.Encapsulate(local);
-                }
-            }
-
-            if (!haveBounds)
+            if (!TryGetHierarchyBoundsInFrame(
+                    model,
+                    model.transform,
+                    attachmentRoot,
+                    out localBounds))
                 return Vector3.zero;
 
-            // LowPolyWeapons models are authored side-on with the barrel along
-            // local X. Use the live bounds so long rifles and short carbines
-            // receive sensible mount positions without per-model hand tuning.
             switch (slot)
             {
                 case H51AttachmentSlot.Optic:
                     return new Vector3(
-                        localBounds.center.x - localBounds.extents.x*.06f,
-                        localBounds.max.y + localBounds.size.y*.03f,
+                        localBounds.center.x -
+                        localBounds.extents.x*.06f,
+                        localBounds.max.y,
                         localBounds.center.z);
 
                 case H51AttachmentSlot.Muzzle:
-                    // The LowPolyWeapons firearm bodies present their muzzle
-                    // on the negative local-X end in our corrected first-person
-                    // orientation. Using min.x keeps suppressors on the barrel
-                    // rather than the stock.
                     return new Vector3(
                         localBounds.min.x,
                         localBounds.center.y,
@@ -1600,8 +1535,10 @@ namespace Hanger51.Weapons
 
                 case H51AttachmentSlot.Underbarrel:
                     return new Vector3(
-                        localBounds.center.x - localBounds.extents.x*.14f,
-                        localBounds.min.y - localBounds.size.y*.02f,
+                        localBounds.center.x -
+                        localBounds.extents.x*.14f,
+                        localBounds.min.y -
+                        localBounds.size.y*.02f,
                         localBounds.center.z);
 
                 default:
@@ -1638,11 +1575,48 @@ namespace Hanger51.Weapons
             return actual == expected;
         }
 
+        void InvalidateAdsPose()
+        {
+            cachedAdsOwner = null;
+            cachedAdsSignature =
+                int.MinValue;
+            cachedAdsPosition =
+                Vector3.zero;
+            cachedAdsValid = false;
+        }
+
+        Vector3 GetStableAdsPosition(
+            GameObject model,
+            WeaponState state,
+            Vector3 fallbackHip,
+            int signature)
+        {
+            if (cachedAdsValid &&
+                cachedAdsOwner == model &&
+                cachedAdsSignature == signature)
+                return cachedAdsPosition;
+
+            cachedAdsPosition =
+                ResolveAdsPosition(
+                    model,
+                    state,
+                    fallbackHip);
+
+            cachedAdsOwner = model;
+            cachedAdsSignature =
+                signature;
+            cachedAdsValid = true;
+
+            return cachedAdsPosition;
+        }
+
         Vector3 ResolveAdsPosition(
             GameObject model,
             WeaponState state,
             Vector3 fallbackHip)
         {
+            _ = fallbackHip;
+
             if (!model || model.transform.parent == null)
                 return new Vector3(0f,-.18f,.28f);
 
@@ -1710,7 +1684,8 @@ namespace Hanger51.Weapons
             WeaponState state,
             out Vector3 sightLocal)
         {
-            sightLocal = Vector3.zero;
+            sightLocal =
+                Vector3.zero;
 
             if (!model ||
                 state == null ||
@@ -1718,16 +1693,20 @@ namespace Hanger51.Weapons
                 return false;
 
             Transform root =
-                model.transform.Find("H51 Runtime Attachments");
+                model.transform.Find(
+                    "H51 Runtime Attachments");
 
             if (!root)
                 return false;
 
-            Transform opticTransform = null;
+            Transform opticTransform =
+                null;
 
             for (int i=0;i<root.childCount;i++)
             {
-                Transform child = root.GetChild(i);
+                Transform child =
+                    root.GetChild(i);
+
                 if (child &&
                     child.name.StartsWith(
                         "H51 Optic",
@@ -1741,24 +1720,25 @@ namespace Hanger51.Weapons
             if (!opticTransform)
                 return false;
 
-            Renderer[] renderers =
-                opticTransform.GetComponentsInChildren<Renderer>(true);
+            Bounds opticBounds;
 
-            if (renderers.Length == 0)
+            if (TryGetHierarchyBoundsInFrame(
+                    opticTransform.gameObject,
+                    model.transform,
+                    null,
+                    out opticBounds))
             {
+                // For optics, use the geometric center of the body. Since this
+                // is computed from mesh-local bounds it is invariant to camera
+                // pitch/yaw and therefore cannot drag ADS away while looking.
                 sightLocal =
-                    model.transform.InverseTransformPoint(
-                        opticTransform.position);
+                    opticBounds.center;
                 return true;
             }
 
-            Bounds bounds = renderers[0].bounds;
-            for (int i=1;i<renderers.Length;i++)
-                bounds.Encapsulate(renderers[i].bounds);
-
             sightLocal =
                 model.transform.InverseTransformPoint(
-                    bounds.center);
+                    opticTransform.position);
 
             return true;
         }
@@ -1766,63 +1746,22 @@ namespace Hanger51.Weapons
         static Vector3 EstimateIronSightLocal(
             GameObject model)
         {
-            Renderer[] renderers =
-                model.GetComponentsInChildren<Renderer>(true);
-
-            Transform attachmentRoot =
-                model.transform.Find("H51 Runtime Attachments");
-
-            bool haveBounds = false;
-            Bounds localBounds =
-                new Bounds(Vector3.zero,Vector3.zero);
-
-            for (int i=0;i<renderers.Length;i++)
-            {
-                Renderer renderer = renderers[i];
-
-                if (!renderer ||
-                    (attachmentRoot &&
-                     renderer.transform.IsChildOf(attachmentRoot)))
-                    continue;
-
-                Bounds world = renderer.bounds;
-                Vector3 min = world.min;
-                Vector3 max = world.max;
-
-                Vector3[] corners =
-                {
-                    new Vector3(min.x,min.y,min.z),
-                    new Vector3(min.x,min.y,max.z),
-                    new Vector3(min.x,max.y,min.z),
-                    new Vector3(min.x,max.y,max.z),
-                    new Vector3(max.x,min.y,min.z),
-                    new Vector3(max.x,min.y,max.z),
-                    new Vector3(max.x,max.y,min.z),
-                    new Vector3(max.x,max.y,max.z)
-                };
-
-                for (int c=0;c<corners.Length;c++)
-                {
-                    Vector3 local =
-                        model.transform.InverseTransformPoint(
-                            corners[c]);
-
-                    if (!haveBounds)
-                    {
-                        localBounds =
-                            new Bounds(local,Vector3.zero);
-                        haveBounds = true;
-                    }
-                    else
-                        localBounds.Encapsulate(local);
-                }
-            }
-
-            if (!haveBounds)
+            if (!model)
                 return Vector3.zero;
 
-            // Muzzle is negative local X after the corrected presentation,
-            // so the rear sight sits slightly toward +X on top of the receiver.
+            Transform attachmentRoot =
+                model.transform.Find(
+                    "H51 Runtime Attachments");
+
+            Bounds localBounds;
+
+            if (!TryGetHierarchyBoundsInFrame(
+                    model,
+                    model.transform,
+                    attachmentRoot,
+                    out localBounds))
+                return Vector3.zero;
+
             return new Vector3(
                 localBounds.center.x +
                 localBounds.extents.x*.18f,
@@ -2122,6 +2061,7 @@ namespace Hanger51.Weapons
                     inventory.AddItem(current.InventoryItem,1);
                 AssignAttachment(slot,null);
                 presentationSignature = 0;
+                InvalidateAdsPose();
                 return;
             }
 
@@ -2140,6 +2080,7 @@ namespace Hanger51.Weapons
 
             AssignAttachment(slot,selected);
             presentationSignature = 0;
+            InvalidateAdsPose();
         }
 
         void AssignAttachment(
