@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 
 namespace Hanger51.Weapons
 {
+    [DefaultExecutionOrder(200)]
     [DisallowMultipleComponent]
     public sealed class H51PlayerCombatController : MonoBehaviour
     {
@@ -42,6 +43,7 @@ namespace Hanger51.Weapons
         Vector3 modelBaseScale = Vector3.one;
         float nextShotTime;
         float aimBlend;
+        float presentationSmoothAim;
         float baseCameraFov = 60f;
         float recoilVisual;
         float recoilSpread;
@@ -274,59 +276,25 @@ namespace Hanger51.Weapons
                 !playerCamera)
                 return;
 
-            float length;
-            float radius;
-            float mass;
-            bool shotgunHull = false;
+            float targetLength =
+                CartridgeCaseLength(
+                    activeDefinition.Cartridge);
 
-            switch (activeDefinition.Cartridge)
-            {
-                case H51Cartridge.NineByNineteen:
-                    length = .019f;
-                    radius = .0047f;
-                    mass = .004f;
-                    break;
-
-                case H51Cartridge.FiveFiveSixByFortyFive:
-                    length = .045f;
-                    radius = .0049f;
-                    mass = .005f;
-                    break;
-
-                case H51Cartridge.SevenSixTwoByFiftyOne:
-                    length = .051f;
-                    radius = .0061f;
-                    mass = .008f;
-                    break;
-
-                case H51Cartridge.TwelveGauge:
-                    length = .060f;
-                    radius = .0102f;
-                    mass = .011f;
-                    shotgunHull = true;
-                    break;
-
-                default:
-                    length = .038f;
-                    radius = .0052f;
-                    mass = .006f;
-                    break;
-            }
+            float mass =
+                CartridgeCaseMass(
+                    activeDefinition.Cartridge);
 
             GameObject casing =
-                GameObject.CreatePrimitive(
-                    PrimitiveType.Cylinder);
+                CreateModeledSpentCasing(
+                    activeDefinition.CasingPrefab,
+                    targetLength);
+
+            if (!casing)
+                return;
 
             casing.name =
                 "Spent Casing - " +
                 activeDefinition.Cartridge;
-
-            // Unity's cylinder is two units tall on local Y.
-            casing.transform.localScale =
-                new Vector3(
-                    radius,
-                    length*.5f,
-                    radius);
 
             casing.transform.position =
                 playerCamera.transform.position +
@@ -341,36 +309,40 @@ namespace Hanger51.Weapons
                     Random.Range(70f,110f),
                     Random.Range(-18f,18f));
 
-            Renderer renderer =
-                casing.GetComponent<Renderer>();
+            Collider[] oldColliders =
+                casing.GetComponentsInChildren<Collider>(true);
 
-            if (renderer)
-            {
-                renderer.sharedMaterial =
-                    GetCasingMaterial(
-                        shotgunHull);
-            }
+            for (int i=0;i<oldColliders.Length;i++)
+                Destroy(oldColliders[i]);
 
-            Collider capsule =
-                casing.GetComponent<Collider>();
+            CapsuleCollider capsule =
+                casing.AddComponent<CapsuleCollider>();
+
+            capsule.direction = 0;
+            capsule.radius =
+                targetLength *
+                (activeDefinition.Cartridge == H51Cartridge.TwelveGauge
+                    ? .17f
+                    : .105f);
+            capsule.height =
+                Mathf.Max(
+                    targetLength,
+                    capsule.radius*2f);
 
             Collider[] playerColliders =
                 GetComponentsInChildren<Collider>(true);
 
-            if (capsule)
+            for (int i=0;i<playerColliders.Length;i++)
             {
-                for (int i=0;i<playerColliders.Length;i++)
-                {
-                    Collider playerCollider =
-                        playerColliders[i];
+                Collider playerCollider =
+                    playerColliders[i];
 
-                    if (playerCollider)
-                    {
-                        Physics.IgnoreCollision(
-                            capsule,
-                            playerCollider,
-                            true);
-                    }
+                if (playerCollider)
+                {
+                    Physics.IgnoreCollision(
+                        capsule,
+                        playerCollider,
+                        true);
                 }
             }
 
@@ -402,62 +374,141 @@ namespace Hanger51.Weapons
                 activeDefinition.ShellClips);
         }
 
-        static Material GetCasingMaterial(
-            bool shotgunHull)
+        static GameObject CreateModeledSpentCasing(
+            GameObject cartridgePrefab,
+            float targetLength)
         {
-            Material cached =
-                shotgunHull
-                    ? shotgunHullMaterial
-                    : brassCasingMaterial;
+            if (!cartridgePrefab)
+            {
+                GameObject fallback =
+                    GameObject.CreatePrimitive(
+                        PrimitiveType.Cylinder);
 
-            if (cached)
-                return cached;
+                fallback.transform.localScale =
+                    new Vector3(
+                        targetLength*.105f,
+                        targetLength*.5f,
+                        targetLength*.105f);
 
-            Shader shader =
-                Shader.Find(
-                    "Universal Render Pipeline/Lit");
+                return fallback;
+            }
 
-            if (!shader)
-                shader =
-                    Shader.Find("Standard");
+            GameObject instance =
+                Instantiate(cartridgePrefab);
 
-            if (!shader)
-                return null;
+            instance.transform.position =
+                Vector3.zero;
+            instance.transform.rotation =
+                Quaternion.identity;
+            instance.transform.localScale =
+                Vector3.one;
 
-            Material material =
-                new Material(shader);
+            Renderer[] renderers =
+                instance.GetComponentsInChildren<Renderer>(true);
 
-            material.name =
-                shotgunHull
-                    ? "H51 Shotgun Hull Material"
-                    : "H51 Brass Casing Material";
+            if (renderers.Length == 0)
+                return instance;
 
-            Color color =
-                shotgunHull
-                    ? new Color(.48f,.07f,.045f,1f)
-                    : new Color(.72f,.48f,.12f,1f);
+            Renderer best =
+                null;
+            float bestVolume =
+                float.NegativeInfinity;
 
-            material.color = color;
+            for (int i=0;i<renderers.Length;i++)
+            {
+                Renderer renderer =
+                    renderers[i];
 
-            if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor",color);
+                if (!renderer)
+                    continue;
 
-            if (material.HasProperty("_Metallic"))
-                material.SetFloat(
-                    "_Metallic",
-                    shotgunHull ? .15f : .78f);
+                Vector3 size =
+                    renderer.bounds.size;
 
-            if (material.HasProperty("_Smoothness"))
-                material.SetFloat(
-                    "_Smoothness",
-                    shotgunHull ? .28f : .52f);
+                float volume =
+                    Mathf.Max(.00000001f,
+                        size.x*size.y*size.z);
 
-            if (shotgunHull)
-                shotgunHullMaterial = material;
-            else
-                brassCasingMaterial = material;
+                // The pack's Bullet_* prefabs contain a case mesh plus the
+                // separate projectile/tip mesh. The case is the larger-volume
+                // half for every supplied cartridge family.
+                if (volume > bestVolume)
+                {
+                    bestVolume = volume;
+                    best = renderer;
+                }
+            }
 
-            return material;
+            for (int i=0;i<renderers.Length;i++)
+            {
+                Renderer renderer =
+                    renderers[i];
+
+                if (renderer &&
+                    renderer != best)
+                    renderer.enabled = false;
+            }
+
+            if (best)
+            {
+                Vector3 size =
+                    best.bounds.size;
+
+                float currentLength =
+                    Mathf.Max(
+                        size.x,
+                        Mathf.Max(
+                            size.y,
+                            size.z));
+
+                if (currentLength > .00001f)
+                {
+                    float scale =
+                        targetLength /
+                        currentLength;
+
+                    instance.transform.localScale =
+                        Vector3.one*scale;
+                }
+            }
+
+            return instance;
+        }
+
+        static float CartridgeCaseLength(
+            H51Cartridge cartridge)
+        {
+            switch (cartridge)
+            {
+                case H51Cartridge.NineByNineteen:
+                    return .01915f;
+                case H51Cartridge.FiveFiveSixByFortyFive:
+                    return .04470f;
+                case H51Cartridge.SevenSixTwoByFiftyOne:
+                    return .05118f;
+                case H51Cartridge.TwelveGauge:
+                    return .0575f;
+                default:
+                    return .038f;
+            }
+        }
+
+        static float CartridgeCaseMass(
+            H51Cartridge cartridge)
+        {
+            switch (cartridge)
+            {
+                case H51Cartridge.NineByNineteen:
+                    return .004f;
+                case H51Cartridge.FiveFiveSixByFortyFive:
+                    return .005f;
+                case H51Cartridge.SevenSixTwoByFiftyOne:
+                    return .008f;
+                case H51Cartridge.TwelveGauge:
+                    return .011f;
+                default:
+                    return .006f;
+            }
         }
 
         void PlayRandom(
@@ -936,6 +987,7 @@ namespace Hanger51.Weapons
                     recoilVisual,
                     0f,
                     Time.unscaledDeltaTime*.36f);
+
             recoilSpread =
                 Mathf.MoveTowards(
                     recoilSpread,
@@ -955,8 +1007,10 @@ namespace Hanger51.Weapons
                     targetAim,
                     Time.unscaledDeltaTime*5.4f);
 
-            float smoothAim =
-                aimBlend * aimBlend * (3f - 2f*aimBlend);
+            presentationSmoothAim =
+                aimBlend *
+                aimBlend *
+                (3f - 2f*aimBlend);
 
             float targetSightFov =
                 activeDefinition &&
@@ -964,19 +1018,33 @@ namespace Hanger51.Weapons
                 activeState != null &&
                 activeState.optic
                     ? activeState.optic.OpticFov
-                    : activeDefinition && activeDefinition.Kind == H51CombatItemKind.Firearm
+                    : activeDefinition &&
+                      activeDefinition.Kind == H51CombatItemKind.Firearm
                         ? activeDefinition.IronSightFov
                         : baseCameraFov;
 
-            // Drive FOV from the exact same blend as the weapon pose. This
-            // keeps the optic and zoom locked together during the transition.
             playerCamera.fieldOfView =
                 Mathf.Lerp(
                     baseCameraFov,
                     targetSightFov,
-                    smoothAim);
+                    presentationSmoothAim);
+        }
 
-            if (!equippedView ||
+        void LateUpdate()
+        {
+            // FirstPersonCameraSmoother establishes final camera pitch in
+            // LateUpdate. This controller executes later (order 200), so the
+            // weapon's final sight pose is solved against the render-frame
+            // camera transform rather than the previous frame's pitch.
+            ApplyWeaponPresentation(
+                presentationSmoothAim);
+        }
+
+        void ApplyWeaponPresentation(
+            float smoothAim)
+        {
+            if (!playerCamera ||
+                !equippedView ||
                 !activeDefinition ||
                 activeDefinition.Kind != H51CombatItemKind.Firearm)
                 return;
@@ -1011,32 +1079,37 @@ namespace Hanger51.Weapons
             }
 
             model.transform.localRotation =
-                Quaternion.Euler(activeDefinition.ViewLocalEuler);
+                Quaternion.Euler(
+                    activeDefinition.ViewLocalEuler);
 
             model.transform.localScale =
                 modelBaseScale *
                 activeDefinition.ViewScaleMultiplier;
 
             int signature =
-                AttachmentSignature(activeState);
+                AttachmentSignature(
+                    activeState);
 
             if (signature != presentationSignature ||
-                !AttachmentVisualsIntact(model,activeState))
+                !AttachmentVisualsIntact(
+                    model,
+                    activeState))
             {
-                RebuildAttachmentVisuals(model);
-                presentationSignature = signature;
+                RebuildAttachmentVisuals(
+                    model);
+
+                presentationSignature =
+                    signature;
             }
 
             Vector3 hip =
                 activeDefinition.ViewLocalPosition;
 
-            // The first pass placed long guns too far from the camera.
-            // Clamp the authored depth so the weapon reads as shoulder-held
-            // rather than floating several feet in front of the player.
             hip.z =
                 Mathf.Min(
                     hip.z,
-                    activeDefinition.Cartridge == H51Cartridge.NineByNineteen
+                    activeDefinition.Cartridge ==
+                    H51Cartridge.NineByNineteen
                         ? .34f
                         : .42f);
 
@@ -1058,7 +1131,8 @@ namespace Hanger51.Weapons
                 model,
                 smoothAim);
 
-            UpdateHandgunSlide(model);
+            UpdateHandgunSlide(
+                model);
         }
 
         int AttachmentSignature(WeaponState state)
@@ -1149,6 +1223,13 @@ namespace Hanger51.Weapons
                     weaponModel,
                     slot) +
                 mountOffset);
+
+            if (slot == H51AttachmentSlot.Optic)
+            {
+                SnapOpticToTopRail(
+                    weaponModel,
+                    visual);
+            }
 
             Collider[] colliders =
                 visual.GetComponentsInChildren<Collider>(true);
@@ -1257,6 +1338,187 @@ namespace Hanger51.Weapons
             attachmentVisual.transform.localPosition +=
                 targetMount -
                 attachmentPoint;
+        }
+
+        static void SnapOpticToTopRail(
+            GameObject weaponModel,
+            GameObject opticVisual)
+        {
+            if (!weaponModel ||
+                !opticVisual)
+                return;
+
+            Transform attachmentRoot =
+                weaponModel.transform.Find(
+                    "H51 Runtime Attachments");
+
+            Renderer[] weaponRenderers =
+                weaponModel.GetComponentsInChildren<Renderer>(true);
+
+            bool haveWeaponBounds = false;
+            Bounds weaponBounds =
+                new Bounds(
+                    Vector3.zero,
+                    Vector3.zero);
+
+            for (int i=0;i<weaponRenderers.Length;i++)
+            {
+                Renderer renderer =
+                    weaponRenderers[i];
+
+                if (!renderer ||
+                    (attachmentRoot &&
+                     renderer.transform.IsChildOf(
+                         attachmentRoot)))
+                    continue;
+
+                EncapsulateRendererInLocalFrame(
+                    weaponModel.transform,
+                    renderer,
+                    ref weaponBounds,
+                    ref haveWeaponBounds);
+            }
+
+            Renderer[] opticRenderers =
+                opticVisual.GetComponentsInChildren<Renderer>(true);
+
+            bool haveOpticBounds = false;
+            Bounds opticBounds =
+                new Bounds(
+                    Vector3.zero,
+                    Vector3.zero);
+
+            for (int i=0;i<opticRenderers.Length;i++)
+            {
+                Renderer renderer =
+                    opticRenderers[i];
+
+                if (!renderer)
+                    continue;
+
+                EncapsulateRendererInLocalFrame(
+                    weaponModel.transform,
+                    renderer,
+                    ref opticBounds,
+                    ref haveOpticBounds);
+            }
+
+            if (!haveWeaponBounds ||
+                !haveOpticBounds)
+                return;
+
+            float railY =
+                weaponBounds.max.y +
+                Mathf.Max(
+                    .002f,
+                    weaponBounds.size.y*.008f);
+
+            float verticalCorrection =
+                railY -
+                opticBounds.min.y;
+
+            // Clamp the correction so a malformed imported origin cannot send
+            // the optic meters away from the receiver.
+            verticalCorrection =
+                Mathf.Clamp(
+                    verticalCorrection,
+                    -weaponBounds.size.y*.60f,
+                    weaponBounds.size.y*.60f);
+
+            opticVisual.transform.localPosition +=
+                Vector3.up*
+                verticalCorrection;
+
+            // Recheck after the first correction and force any remaining
+            // excessive air gap down to the rail plane.
+            haveOpticBounds = false;
+            opticBounds =
+                new Bounds(
+                    Vector3.zero,
+                    Vector3.zero);
+
+            for (int i=0;i<opticRenderers.Length;i++)
+            {
+                Renderer renderer =
+                    opticRenderers[i];
+
+                if (!renderer)
+                    continue;
+
+                EncapsulateRendererInLocalFrame(
+                    weaponModel.transform,
+                    renderer,
+                    ref opticBounds,
+                    ref haveOpticBounds);
+            }
+
+            if (haveOpticBounds)
+            {
+                float maxAllowedGap =
+                    Mathf.Max(
+                        .006f,
+                        weaponBounds.size.y*.035f);
+
+                float gap =
+                    opticBounds.min.y -
+                    weaponBounds.max.y;
+
+                if (gap > maxAllowedGap)
+                {
+                    opticVisual.transform.localPosition +=
+                        Vector3.down*
+                        (gap-maxAllowedGap);
+                }
+            }
+        }
+
+        static void EncapsulateRendererInLocalFrame(
+            Transform frame,
+            Renderer renderer,
+            ref Bounds bounds,
+            ref bool haveBounds)
+        {
+            Bounds world =
+                renderer.bounds;
+
+            Vector3 min =
+                world.min;
+            Vector3 max =
+                world.max;
+
+            Vector3[] corners =
+            {
+                new Vector3(min.x,min.y,min.z),
+                new Vector3(min.x,min.y,max.z),
+                new Vector3(min.x,max.y,min.z),
+                new Vector3(min.x,max.y,max.z),
+                new Vector3(max.x,min.y,min.z),
+                new Vector3(max.x,min.y,max.z),
+                new Vector3(max.x,max.y,min.z),
+                new Vector3(max.x,max.y,max.z)
+            };
+
+            for (int i=0;i<corners.Length;i++)
+            {
+                Vector3 local =
+                    frame.InverseTransformPoint(
+                        corners[i]);
+
+                if (!haveBounds)
+                {
+                    bounds =
+                        new Bounds(
+                            local,
+                            Vector3.zero);
+
+                    haveBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(
+                        local);
+                }
+            }
         }
 
         static Vector3 ResolveAttachmentMount(
