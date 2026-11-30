@@ -958,6 +958,61 @@ Important files:
 - `Assets/_Project/Scripts/Health/H51CitizenRagdoll.cs`
 - `Assets/_Project/Scripts/Health/H51BodyInspectorUI.cs`
 
+### Locked ADS pose, hard-seated optics, and corrected casing presentation — IMPLEMENTED / PENDING UNITY VALIDATION
+
+Run:
+
+`Hanger 51 -> World -> Current -> 186 - Lock ADS Pose Seat Optics And Resize Casings`
+
+then:
+
+`Hanger 51 -> World -> Current -> 187 - Validate Locked ADS Optics And Casing Scale`
+
+This follow-up fixes three issues visible after Step 184:
+
+- ADS could still drift as the player pitched the camera upward/downward;
+- optics could still appear far above the receiver;
+- modeled 5.56 casing visuals appeared far too large close to the first-person camera.
+
+Root cause of ADS drift:
+
+- the previous sight solver sampled `Renderer.bounds`, which are world-axis-aligned bounds;
+- those bounds change shape/center as a rotated object changes orientation relative to the world axes;
+- converting those changing world AABBs back into weapon-local coordinates created a false sight movement;
+- ADS then solved a new translation every frame, making the firearm gradually pull away from the eye during camera pitch.
+
+The fix:
+
+- weapon/optic geometry is now measured from the actual Mesh/SkinnedMesh local bounds and transformed into weapon-local space;
+- those bounds are invariant to camera yaw/pitch;
+- the ADS position is solved once and cached for the active weapon + attachment signature;
+- the cached pose remains fixed until the weapon model or an attachment actually changes;
+- right-click therefore keeps one rigid sight picture instead of continuously re-solving it while looking around.
+
+Optic placement is now stricter:
+
+- optics bypass the old generic attachment placer;
+- the weapon's stable local mesh bounds establish the actual top-receiver/rail plane;
+- the optic's local bottom-center is aligned directly to that rail point;
+- the old authored vertical mount offset is intentionally ignored for optics so legacy offsets cannot float the sight above the gun;
+- only fore/aft and lateral authored offsets remain;
+- one local-space verification pass ensures the optic bottom physically meets the rail.
+
+Casing presentation:
+
+- modeled cartridge-case extraction remains active;
+- ejected casing apparent size is reduced to 40% of literal case length to match the intentionally scaled first-person weapon models;
+- casing spawn is moved slightly farther from the camera so a 5.56 case no longer dominates the screen as it ejects;
+- player collision ignoring, tumbling, and shell impact audio remain active.
+
+Important runtime file:
+
+- `Assets/_Project/Scripts/Weapons/H51PlayerCombatController.cs`
+
+Validation/menu file:
+
+- `Assets/_Project/Editor/Hanger51WeaponSightPresentation184.cs`
+
 ### Stable ADS sight picture, rail-seated optics, and modeled caliber casings — IMPLEMENTED / PENDING UNITY VALIDATION
 
 Run:
