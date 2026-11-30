@@ -958,6 +958,63 @@ Important files:
 - `Assets/_Project/Scripts/Health/H51CitizenRagdoll.cs`
 - `Assets/_Project/Scripts/Health/H51BodyInspectorUI.cs`
 
+### Stable ADS sight picture, rail-seated optics, and modeled caliber casings — IMPLEMENTED / PENDING UNITY VALIDATION
+
+Run:
+
+`Hanger 51 -> World -> Current -> 184 - Refine ADS Optic Rails And Modeled Casings`
+
+then:
+
+`Hanger 51 -> World -> Current -> 185 - Validate ADS Optic Rails And Modeled Casings`
+
+This pass addresses the weapon-presentation issues found after Step 183.
+
+ADS timing / sight picture:
+
+- `FirstPersonCameraSmoother` applies final camera pitch in `LateUpdate`;
+- the firearm pose is now finalized after that camera motion instead of being fully solved earlier in `Update`;
+- `H51PlayerCombatController` runs at execution order 200 and applies the final first-person weapon pose in `LateUpdate`;
+- right-click ADS therefore uses the camera's final render-frame pitch/yaw, preventing the front/rear sight picture from drifting apart when the player looks up or down while still holding ADS;
+- FOV/ADS blend remains smooth and is still controlled by right-click.
+
+Optics:
+
+- optic placement still begins from the weapon's renderer bounds and authored mount offset;
+- after initial placement, the optic's actual rendered bottom surface is measured in weapon-local coordinates;
+- the optic is then snapped down to the top receiver/rail plane with only a very small clearance;
+- excessive gaps are corrected a second time, preventing malformed imported origins or unusual prefab bounds from leaving an optic floating high above the firearm;
+- ADS continues to use the installed optic's rendered center as the sight reference.
+
+Modeled spent casings:
+
+- generated primitive cylinders are no longer the normal ejection visual;
+- the LowPolyWeapons `Bullet_*` prefab is instantiated and inspected at runtime;
+- those prefabs contain two separate model halves: the cartridge case and the projectile/tip;
+- the larger-volume model half is retained as the physical spent case and the projectile/tip renderer is disabled;
+- the retained case mesh is scaled to the correct cartridge case length and keeps the pack's modeled geometry/material;
+- primitive geometry is used only as a fallback if a firearm somehow has no configured cartridge prefab;
+- casing collision with the player remains ignored and casing impact audio remains active.
+
+Step 184 also fixes casing-source assignment by **cartridge rather than weapon class**:
+
+- 9x19 mm -> `Bullet_01`
+- 5.56x45 mm -> `Bullet_02`
+- 7.62x51 mm -> `Bullet_04`
+- 12 gauge -> `Bullet_07`
+
+This matters for weapons such as machine guns that may share a weapon class while using a different cartridge.
+
+Important files:
+
+- `Assets/_Project/Scripts/Weapons/H51PlayerCombatController.cs`
+- `Assets/_Project/Editor/Hanger51WeaponSightPresentation184.cs`
+- `Assets/_Project/Scripts/Player/FirstPersonCameraSmoother.cs`
+- `Assets/LowPolyWeapons/Prefabs/Loot/Bullet_01.prefab`
+- `Assets/LowPolyWeapons/Prefabs/Loot/Bullet_02.prefab`
+- `Assets/LowPolyWeapons/Prefabs/Loot/Bullet_04.prefab`
+- `Assets/LowPolyWeapons/Prefabs/Loot/Bullet_07.prefab`
+
 ### Wheel-install diagnostics
 
 A dedicated runtime recorder remains in the project:
