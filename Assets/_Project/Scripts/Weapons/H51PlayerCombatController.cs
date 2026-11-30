@@ -59,8 +59,6 @@ namespace Hanger51.Weapons
         float handgunSlideCycle;
         const float HandgunSlideDuration = .095f;
         Texture2D scopeMaskTexture;
-        static Material brassCasingMaterial;
-        static Material shotgunHullMaterial;
 
         void Awake()
         {
