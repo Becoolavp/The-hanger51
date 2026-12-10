@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 187 — Blender-to-Unity aircraft asset pipeline (local validation pending)
+
+Added an opt-in editor bridge under **Hanger 51 > Aircraft Development > Blender Pipeline**. It discovers or accepts the local Blender executable, runs a disposable background generator, imports a fictional multi-part FBX, verifies a 1-meter calibration cube and four independent meshes, and saves a test prefab with simple colliders. No existing aircraft, gameplay scene, runtime system, or Git LFS configuration was changed. Run from Edit mode, inspect the generated prefab and Console, and report the PASS/FAIL result before building production aircraft. See [Tools/Blender/README.md](Tools/Blender/README.md) for the full test and file layout. Blender/Unity local execution is not yet verified.
+
+
 **Last updated:** 2026-11-24  
 **Active development branch:** `agent/merlin-engine-assembly`  
 **Primary scene:** `Assets/_Project/Scenes/FirstPersonMovementTest.unity`  
