@@ -6,9 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+Step 193A follow-up: explicit URP glossy dark canopy material, no reliance on imported Blender shaders. The earlier scanned handbook was located but not used to derive measured contours; exterior remains approximate. Local validation pending.
+
 ### Step 193A — first aircraft-specific exterior workshop (local generation pending)
 
-Start with SR-71 Blackbird visual-only exterior blockout. Added Blender script and isolated Unity workshop using existing Blender path, black material library and first-person controller. Menu **Hanger 51 > Aircraft Development > Step 193 > SR-71 Exterior Workshop**, then **Generate, Import & Launch Walkaround**. 13 separate external mesh objects; overall 32.73 m length and 16.94 m span targets from public Smithsonian dimensions. All other geometry is artistic approximation, no technical handbook verified in this pass. No landing gear, cockpit internals, systems, exact contours or flight model. Generated artifacts confined to SR71Exterior and Library/H51Blender run folder. Separate visual manifest is not a maintenance manifest yet. Existing scenes/P-51 unchanged. See [SR-71 Exterior Workshop](Tools/Blender/SR71Exterior.md). Local Blender/Unity generation and inspection pending.
+Start with SR-71 Blackbird visual-only exterior blockout. Added Blender script and isolated Unity workshop using existing Blender path, black material library and first-person controller. Menu **Hanger 51 > Aircraft Development > Step 193 > SR-71 Exterior Workshop**, then **Generate, Import & Launch Walkaround**. 13 separate external mesh objects; overall 32.73 m length and 16.94 m span targets from public Smithsonian dimensions. All other geometry is artistic approximation; the scanned research handbook was located but detailed drawings have not been verified or used for this blockout. No landing gear, cockpit internals, systems, exact contours or flight model. Generated artifacts confined to SR71Exterior and Library/H51Blender run folder. Separate visual manifest is not a maintenance manifest yet. Existing scenes/P-51 unchanged. See [SR-71 Exterior Workshop](Tools/Blender/SR71Exterior.md). Local Blender/Unity generation and inspection pending.
 
 
 ### Step 192 final requested refinement — automatic inventory stow (2026-12-11)

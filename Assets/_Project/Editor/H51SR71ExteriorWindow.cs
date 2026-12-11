@@ -226,6 +226,8 @@ namespace Hanger51.EditorTools
         private static void ImportAndValidate()
         {
             string source = Path.Combine(runFolder, "SR71_Exterior.fbx");
+            if (PrefabStageUtility.GetCurrentPrefabStage()!=null)
+                throw new InvalidOperationException("Exit Prefab mode before importing.");
             if (!File.Exists(source) || new FileInfo(source).Length == 0 ||
                 !File.Exists(Path.Combine(runFolder, "manifest.json")) ||
                 !File.Exists(Path.Combine(runFolder, "SR71_Exterior.blend")))
@@ -252,6 +254,8 @@ namespace Hanger51.EditorTools
                 instance.name = "H51_SR71_Exterior";
                 var skin=AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/GeneratedAircraft/MaterialShowcase/PaintedBlack.mat");
                 if(skin==null)throw new InvalidOperationException("Missing Step 189 black paint.");
+                var canopy=H51MaterialPipeline.GetOrCreate(new H51MaterialPipeline.Surface(
+                    "SR71CanopyOpaque",new Color(.055f,.095f,.12f),.35f,.88f,0));
                 foreach (var part in Parts)
                 {
                     var target = FindPart(instance, part);
@@ -259,13 +263,11 @@ namespace Hanger51.EditorTools
                     // Nonconvex static collider for accurate walking around this display model.
                     var collider = target.gameObject.AddComponent<MeshCollider>();
                     collider.sharedMesh=mesh;
-                    if(!part.Contains("Canopy"))
-                    {
-                        var renderer=target.GetComponent<MeshRenderer>();
-                        var slots=renderer.sharedMaterials;
-                        for(int k=0;k<slots.Length;k++)slots[k]=skin;
-                        renderer.sharedMaterials=slots;
-                    }
+                    var renderer=target.GetComponent<MeshRenderer>();
+                    var slots=renderer.sharedMaterials;
+                    if(slots.Length==0)slots=new Material[1];
+                    for(int k=0;k<slots.Length;k++)slots[k]=part.Contains("Canopy")?canopy:skin;
+                    renderer.sharedMaterials=slots;
                 }
                 if (PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath) == null)
                     throw new InvalidOperationException("Prefab could not be saved.");
