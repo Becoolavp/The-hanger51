@@ -102,7 +102,7 @@ namespace Hanger51.EditorTools
                 point.releasedOffsetMeters : (fastener ? Vector3.up * .22f : Vector3.back * .24f);
         }
 
-        private static GameObject BuildInternal()
+        internal static GameObject BuildInternal()
         {
             string json = ReadManifest();
             var manifest = H51AircraftManifest.Parse(json);
@@ -164,8 +164,12 @@ namespace Hanger51.EditorTools
                             pos + Offset(root.transform, ReleaseOffset(p, fastener)),
                             fastener ? Quaternion.Euler(0, 180, 25) : Quaternion.identity);
                         var hardware = Hardware(group, p.id, pos, fastener);
+                        var clearanceOffset = p.clearanceOffsetMeters.sqrMagnitude > .000001f ?
+                            p.clearanceOffsetMeters : ReleaseOffset(p, fastener);
+                        var clearance = Marker(group, "Clearance_" + p.id,
+                            pos + Offset(root.transform, clearanceOffset), marker.rotation);
                         points.Add(new H51ManifestPointBinding { id = p.id, marker = marker,
-                            releasedPose = release, hardware = hardware });
+                            releasedPose = release, clearancePose = clearance, hardware = hardware });
                     }
                     bindings.Add(new H51ManifestMountBinding { id = m.id, visual = visual,
                         installedPose = installed, removedPose = removed, points = points.ToArray() });
@@ -218,7 +222,7 @@ namespace Hanger51.EditorTools
                             Offset(root.transform, p.offsetMeters)) < .002f, "Invalid point: " + p.id);
                     var point = matches[0];
                     bool fastener = expected.fasteners.Any(x => x.id == p.id);
-                    Check(point.hardware != null && point.releasedPose != null &&
+                    Check(point.hardware != null && point.releasedPose != null && point.clearancePose != null &&
                         point.hardware.IsChildOf(root.transform) && point.releasedPose.IsChildOf(root.transform) &&
                         point.hardware.GetComponentsInChildren<MeshRenderer>(true).Length >= 1 &&
                         Vector3.Distance(point.hardware.position, point.marker.position) < .002f &&

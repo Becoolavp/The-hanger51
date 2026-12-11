@@ -1,11 +1,12 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hanger51.AircraftFramework
 {
     [Serializable] public sealed class H51ManifestPointBinding
-    { public string id; public Transform marker, releasedPose, hardware; }
+    { public string id; public Transform marker, releasedPose, clearancePose, hardware; }
 
     [Serializable] public sealed class H51ManifestMountBinding
     {
@@ -25,6 +26,77 @@ namespace Hanger51.AircraftFramework
         private H51ComponentAssembly assembly;
         private string[] serials;
         private string message = "Ready";
+        private readonly Dictionary<H51ManifestPointBinding,float> travel =
+            new Dictionary<H51ManifestPointBinding,float>();
+        public string Message => message;
+        public bool Ready => assembly != null;
+        public bool Installed(int index) => Ready && assembly.ReadOccupant(bindings[index].id) == serials[index];
+        public string Status(int index)
+        {
+            if (!Ready) return message;
+            var p = assembly.ReadPart(serials[index]);
+            return "Condition " + p.health.ToString("F0") + "% | " + p.hours.ToString("F1") +
+                " h | " + (assembly.IsMountReady(bindings[index].id) ? "Ready" : "Not ready");
+        }
+        public bool PointAttached(int index, string id)
+        {
+            if (!Ready) return false;
+            var s = assembly.ReadMount(bindings[index].id);
+            return s.secured.Contains(id) || s.connected.Contains(id);
+        }
+        public string ActionLabel(int index, string pointId)
+        {
+            if (!Ready) return "Unavailable";
+            if (string.IsNullOrEmpty(pointId)) return Installed(index) ? "Remove cap" : "Reinstall cap";
+            var m = manifest.mounts[index];
+            bool bolt = m.fasteners.Any(x => x.id == pointId);
+            return (bolt ? (PointAttached(index, pointId) ? "Release " : "Secure ") :
+                (PointAttached(index, pointId) ? "Disconnect " : "Connect ")) + pointId;
+        }
+        public bool Busy(int index)
+        {
+            if (!Ready) return true;
+            var b = bindings[index];
+            var goal = Installed(index) ? b.installedPose : b.removedPose;
+            if (Vector3.Distance(b.visual.position, goal.position) > .005f) return true;
+            foreach (var p in b.points)
+                if (travel.TryGetValue(p, out float t) &&
+                    Mathf.Abs(t - (PointAttached(index,p.id) ? 0f : 1f)) > .001f) return true;
+            return false;
+        }
+        public bool CanAct(int index, string pointId, out string reason)
+        {
+            reason = null;
+            if (!Ready || index < 0 || index >= bindings.Length) { reason = "Fixture unavailable."; return false; }
+            if (Busy(index)) { reason = "Wait for the current animation."; return false; }
+            if (string.IsNullOrEmpty(pointId))
+            {
+                var s = assembly.ReadMount(bindings[index].id);
+                if (Installed(index) && (s.secured.Count > 0 || s.connected.Count > 0))
+                { reason = "Release both retainers and disconnect first."; return false; }
+            }
+            else if (!Installed(index)) { reason = "Reinstall the cap first."; return false; }
+            return true;
+        }
+        public bool Act(int index, string pointId, out string reason)
+        {
+            if (!CanAct(index, pointId, out reason)) { Report(false, reason); return false; }
+            var m = manifest.mounts[index];
+            bool result;
+            if (string.IsNullOrEmpty(pointId))
+                result = Installed(index) ? assembly.TryRemove(m.id, out reason) :
+                    assembly.TryInstall(serials[index], m.id, out reason);
+            else if (m.fasteners.Any(x => x.id == pointId))
+                result = assembly.TrySetFastener(m.id, pointId, !PointAttached(index,pointId), out reason);
+            else
+                result = assembly.TrySetConnector(m.id, pointId, !PointAttached(index,pointId), out reason);
+            Report(result, reason);
+            return result;
+        }
+        public void DemoWear(int index)
+        {
+            if (Ready) Report(assembly.TryRecordUsage(serials[index], 2, 5, out var r), r);
+        }
         public string ManifestJson => manifestJson;
         public H51ManifestMountBinding[] Bindings => bindings;
         public void Configure(string json, H51ManifestMountBinding[] configured)
@@ -86,11 +158,24 @@ namespace Hanger51.AircraftFramework
                 foreach (var point in b.points)
                 {
                     bool attached = state.secured.Contains(point.id) || state.connected.Contains(point.id);
-                    var pose = attached ? point.marker : point.releasedPose;
-                    point.hardware.position = immediate ? pose.position :
-                        Vector3.MoveTowards(point.hardware.position, pose.position, Time.deltaTime * .45f);
-                    point.hardware.rotation = immediate ? pose.rotation :
-                        Quaternion.RotateTowards(point.hardware.rotation, pose.rotation, Time.deltaTime * 360f);
+                    float goal = attached ? 0f : 1f;
+                    if (!travel.TryGetValue(point, out float t)) t = goal;
+                    t = immediate ? goal : Mathf.MoveTowards(t, goal, Time.deltaTime / .85f);
+                    travel[point] = t;
+                    // Straight extraction to authored clearance, then lateral transfer.
+                    // Reversing progress follows the exact same path in reverse.
+                    var clear = point.clearancePose != null ? point.clearancePose : point.releasedPose;
+                    if (t <= .55f)
+                    {
+                        point.hardware.position = Vector3.Lerp(point.marker.position, clear.position, t / .55f);
+                        point.hardware.rotation = Quaternion.Slerp(point.marker.rotation, clear.rotation, t / .55f);
+                    }
+                    else
+                    {
+                        float lateral = (t - .55f) / .45f;
+                        point.hardware.position = Vector3.Lerp(clear.position, point.releasedPose.position, lateral);
+                        point.hardware.rotation = Quaternion.Slerp(clear.rotation, point.releasedPose.rotation, lateral);
+                    }
                 }
             }
         }
@@ -118,20 +203,18 @@ namespace Hanger51.AircraftFramework
                 {
                     bool secured = mount.secured.Contains(point.id);
                     if (GUILayout.Button((secured ? "Release " : "Secure ") + point.id + " (" + point.tool + ")"))
-                        Report(assembly.TrySetFastener(m.id, point.id, !secured, out var r), r);
+                        Act(i, point.id, out _);
                 }
                 foreach (var point in m.connectors)
                 {
                     bool connected = mount.connected.Contains(point.id);
                     if (GUILayout.Button((connected ? "Disconnect " : "Connect ") + point.id + " (" + point.tool + ")"))
-                        Report(assembly.TrySetConnector(m.id, point.id, !connected, out var r), r);
+                        Act(i, point.id, out _);
                 }
-                if (GUILayout.Button("Remove " + m.visualName))
-                    Report(assembly.TryRemove(m.id, out var removeReason), removeReason);
-                if (GUILayout.Button("Install original part"))
-                    Report(assembly.TryInstall(serial, m.id, out var installReason), installReason);
+                if (GUILayout.Button(Installed(i) ? "Remove " + m.visualName : "Install original part"))
+                    Act(i, null, out _);
                 if (GUILayout.Button("Simulate usage: +2 h, -5 health"))
-                    Report(assembly.TryRecordUsage(serial, 2, 5, out var useReason), useReason);
+                    DemoWear(i);
             }
             GUILayout.Label(message);
         }
