@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 190 visual follow-up — Visible service hardware (local validation pending)
+
+Developer screenshot showed Step 190 state changing (90% condition, 4 hours) but no visible fasteners. The original service points were empty transforms. Added simplified visible bolt/connector meshes with separate attached/released poses and animations following the existing authoritative state. Corrected offset frame to Unity scene axes at import to avoid the FBX root's axis conversion; the cap should lift vertically. New separate ManifestTestVisual.unity test scene frames the cap with fill lighting; old test scene is not overwritten. Relaunch via **Step 190 > Launch Manifest Test World**, release both bolts and connector separately, remove/reinstall cap and validate. These are diagnostic meshes, not first-person physical tools or inventory parts yet. No production scenes or legacy aircraft modified. Local compile/run pending.
+
 ### Step 190 — Manifest-driven aircraft component import (local validation pending)
 
 Added a versioned authored JSON sidecar, schema validation, generic Step 188 assembly factory, automatic named mesh/material binding, mount/removal pose and service-point generation, and a separate diagnostic fixture with live controls. Use **Hanger 51 > Aircraft Development > Step 190 > Launch Manifest Test World**, then **Validate Manifest Pipeline** in Edit mode. Uses existing Step 187 fictional prefab and Step 189 materials; new generated output is isolated under `Assets/_Project/GeneratedAircraft/ManifestTest`. The sidecar is read automatically by Unity, not yet emitted by Blender; tool requirements are labels, service points are markers, and physical first-person interaction is the next pass. No existing aircraft, runtime controller, or `Assets/sofar.unity` scene file modified. Return to Previous World restores captured saved scene setup. See [Step 190 guide](Tools/Blender/ComponentManifest.md). Local compile/run pending.

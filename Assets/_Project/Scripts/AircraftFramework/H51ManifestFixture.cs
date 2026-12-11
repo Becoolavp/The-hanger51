@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hanger51.AircraftFramework
 {
     [Serializable] public sealed class H51ManifestPointBinding
-    { public string id; public Transform marker; }
+    { public string id; public Transform marker, releasedPose, hardware; }
 
     [Serializable] public sealed class H51ManifestMountBinding
     {
@@ -53,6 +53,10 @@ namespace Hanger51.AircraftFramework
                     foreach (var p in m.connectors)
                         Require(assembly.TrySetConnector(m.id, p.id, true, out reason), reason);
                 }
+                foreach (var binding in bindings)
+                    if (binding.points == null || binding.points.Any(p => p == null ||
+                        p.marker == null || p.releasedPose == null || p.hardware == null))
+                        throw new InvalidOperationException("Rebuild Step 190 prefab for visible service hardware.");
                 UpdatePoses(true);
             }
             catch (Exception e)
@@ -78,6 +82,16 @@ namespace Hanger51.AircraftFramework
                     Vector3.MoveTowards(b.visual.position, target.position, Time.deltaTime * .7f);
                 b.visual.rotation = immediate ? target.rotation :
                     Quaternion.RotateTowards(b.visual.rotation, target.rotation, Time.deltaTime * 180f);
+                var state = assembly.ReadMount(b.id);
+                foreach (var point in b.points)
+                {
+                    bool attached = state.secured.Contains(point.id) || state.connected.Contains(point.id);
+                    var pose = attached ? point.marker : point.releasedPose;
+                    point.hardware.position = immediate ? pose.position :
+                        Vector3.MoveTowards(point.hardware.position, pose.position, Time.deltaTime * .45f);
+                    point.hardware.rotation = immediate ? pose.rotation :
+                        Quaternion.RotateTowards(point.hardware.rotation, pose.rotation, Time.deltaTime * 360f);
+                }
             }
         }
 

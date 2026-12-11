@@ -55,7 +55,12 @@
           "tool": "demo wrench",
           "offsetMeters": {
             "x": -0.15,
-            "y": 0.04,
+            "y": 0.045,
+            "z": 0
+          },
+          "releasedOffsetMeters": {
+            "x": -0.22,
+            "y": 0.2,
             "z": 0
           }
         },
@@ -64,7 +69,12 @@
           "tool": "demo wrench",
           "offsetMeters": {
             "x": 0.15,
-            "y": 0.04,
+            "y": 0.045,
+            "z": 0
+          },
+          "releasedOffsetMeters": {
+            "x": 0.22,
+            "y": 0.2,
             "z": 0
           }
         }
@@ -75,8 +85,13 @@
           "tool": "hand",
           "offsetMeters": {
             "x": 0,
-            "y": 0.02,
-            "z": -0.18
+            "y": 0,
+            "z": -0.23
+          },
+          "releasedOffsetMeters": {
+            "x": 0,
+            "y": 0.04,
+            "z": -0.24
           }
         }
       ]

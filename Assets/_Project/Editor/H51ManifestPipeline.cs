@@ -15,7 +15,7 @@ namespace Hanger51.EditorTools
         private const string Menu = "Hanger 51/Aircraft Development/Step 190/";
         private const string Folder = "Assets/_Project/GeneratedAircraft/ManifestTest";
         private const string PrefabPath = Folder + "/ManifestTest.prefab";
-        private const string ScenePath = Folder + "/ManifestTest.unity";
+        private const string ScenePath = Folder + "/ManifestTestVisual.unity";
         private const string SourceManifest = "Tools/Blender/PipelineTest.component.json";
         private const string Materials = "Assets/_Project/GeneratedAircraft/MaterialShowcase/";
         private Vector2 scroll;
@@ -56,7 +56,51 @@ namespace Hanger51.EditorTools
             return marker;
         }
 
-        private static Vector3 Offset(Transform root, Vector3 meters) => root.rotation * meters;
+        // Authoring offsets are Unity scene axes in meters, not imported FBX local axes.
+        // The source may carry a 90-degree axis conversion and a 100x root scale.
+        // Markers retain the resulting poses relative to the fixture after import.
+        private static Vector3 Offset(Transform root, Vector3 meters) => meters;
+
+        private static Transform Hardware(Transform parent, string id, Vector3 pos, bool fastener)
+        {
+            var hardware = new GameObject("Hardware_" + id).transform;
+            hardware.SetPositionAndRotation(pos, Quaternion.identity);
+            // Parent while preserving world position/rotation/scale, including FBX conversion.
+            hardware.SetParent(parent, true);
+            void Shape(PrimitiveType type, string name, Vector3 offset, Vector3 size, Material material)
+            {
+                var obj = GameObject.CreatePrimitive(type);
+                obj.name = name;
+                obj.transform.SetPositionAndRotation(pos + offset, Quaternion.identity);
+                obj.transform.localScale = size;
+                obj.GetComponent<Renderer>().sharedMaterial = material;
+                // Diagnostic visuals only; no gameplay hitboxes until Step 191.
+                var collider = obj.GetComponent<Collider>();
+                if (collider != null) DestroyImmediate(collider);
+                obj.transform.SetParent(hardware, true);
+            }
+            if (fastener)
+            {
+                Shape(PrimitiveType.Cylinder, "Bolt head", Vector3.up * .018f,
+                    new Vector3(.075f,.018f,.075f), MaterialFor("Titanium"));
+                Shape(PrimitiveType.Cylinder, "Bolt shaft", Vector3.down * .037f,
+                    new Vector3(.029f,.039f,.029f), MaterialFor("BrushedAluminum"));
+            }
+            else
+            {
+                Shape(PrimitiveType.Cube, "Connector body", Vector3.zero,
+                    new Vector3(.075f,.065f,.095f), MaterialFor("Titanium"));
+                Shape(PrimitiveType.Cube, "Connector grip", Vector3.back * .045f,
+                    new Vector3(.085f,.075f,.035f), MaterialFor("PaintedOlive"));
+            }
+            return hardware;
+        }
+
+        private static Vector3 ReleaseOffset(H51ManifestPoint point, bool fastener)
+        {
+            return point.releasedOffsetMeters.sqrMagnitude > .000001f ?
+                point.releasedOffsetMeters : (fastener ? Vector3.up * .22f : Vector3.back * .24f);
+        }
 
         private static GameObject BuildInternal()
         {
@@ -113,9 +157,15 @@ namespace Hanger51.EditorTools
                     var points = new List<H51ManifestPointBinding>();
                     foreach (var p in m.fasteners.Concat(m.connectors))
                     {
-                        var marker = Marker(group, "Point_" + p.id,
-                            visual.position + Offset(root.transform, p.offsetMeters), visual.rotation);
-                        points.Add(new H51ManifestPointBinding { id = p.id, marker = marker });
+                        bool fastener = m.fasteners.Any(x => x.id == p.id);
+                        var pos = visual.position + Offset(root.transform, p.offsetMeters);
+                        var marker = Marker(group, "Point_" + p.id, pos, Quaternion.identity);
+                        var release = Marker(group, "Released_" + p.id,
+                            pos + Offset(root.transform, ReleaseOffset(p, fastener)),
+                            fastener ? Quaternion.Euler(0, 180, 25) : Quaternion.identity);
+                        var hardware = Hardware(group, p.id, pos, fastener);
+                        points.Add(new H51ManifestPointBinding { id = p.id, marker = marker,
+                            releasedPose = release, hardware = hardware });
                     }
                     bindings.Add(new H51ManifestMountBinding { id = m.id, visual = visual,
                         installedPose = installed, removedPose = removed, points = points.ToArray() });
@@ -166,6 +216,15 @@ namespace Hanger51.EditorTools
                         matches[0].marker.IsChildOf(root.transform) &&
                         Vector3.Distance(matches[0].marker.position - b.installedPose.position,
                             Offset(root.transform, p.offsetMeters)) < .002f, "Invalid point: " + p.id);
+                    var point = matches[0];
+                    bool fastener = expected.fasteners.Any(x => x.id == p.id);
+                    Check(point.hardware != null && point.releasedPose != null &&
+                        point.hardware.IsChildOf(root.transform) && point.releasedPose.IsChildOf(root.transform) &&
+                        point.hardware.GetComponentsInChildren<MeshRenderer>(true).Length >= 1 &&
+                        Vector3.Distance(point.hardware.position, point.marker.position) < .002f &&
+                        Vector3.Distance(point.releasedPose.position - point.marker.position,
+                            Offset(root.transform, ReleaseOffset(p, fastener))) < .002f,
+                        "Invalid visible hardware or release pose: " + p.id);
                 }
             }
         }
@@ -223,7 +282,7 @@ namespace Hanger51.EditorTools
                 Check(prefab != null, "Build the manifest prefab first.");
                 Check(prefab.GetComponent<H51ManifestFixture>()?.ManifestJson == json, "Manifest changed; rebuild prefab.");
                 ValidatePrefab(prefab, m);
-                Debug.Log("H51 Step 190 PASS: manifest schema, compatibility, service state, materials, colliders and meter-scale poses validated.");
+                Debug.Log("H51 Step 190 PASS: manifest, materials, service state, colliders, meter-scale poses and visible hardware validated.");
             }
             catch (Exception e) { Debug.LogError("H51 Step 190 validation failed: " + e); }
         }
@@ -259,11 +318,21 @@ namespace Hanger51.EditorTools
                     floor.name = "Test Floor"; floor.GetComponent<Renderer>().sharedMaterial = MaterialFor("DarkSteel");
                     var camera = new GameObject("Test Camera").AddComponent<Camera>();
                     camera.tag = "MainCamera"; camera.fieldOfView = 45;
-                    camera.transform.position = new Vector3(2.4f, 2.2f, -3.2f);
-                    camera.transform.LookAt(new Vector3(0,.65f,0));
+                    // Frame the serviceable assembly rather than the calibration cube.
+                    var cap = fixture.Bindings[0].visual.position;
+                    var cube = FindUnique(root, "H51_CalibrationBlock").position;
+                    var away = Vector3.ProjectOnPlane(cap - cube, Vector3.up).normalized;
+                    if (away.sqrMagnitude < .01f) away = Vector3.right;
+                    var target = cap + Vector3.up * .28f;
+                    camera.transform.position = target + away * 1.3f + Vector3.back * 1.6f + Vector3.up * .95f;
+                    camera.transform.LookAt(target);
+                    camera.fieldOfView = 43;
                     var light = new GameObject("Test Sun").AddComponent<Light>();
                     light.type = LightType.Directional; light.intensity = 1.5f;
                     light.transform.rotation = Quaternion.Euler(48,-35,0);
+                    var fill = new GameObject("Test Fill").AddComponent<Light>();
+                    fill.type = LightType.Directional; fill.intensity = .85f;
+                    fill.transform.rotation = Quaternion.Euler(40,140,0);
                     Check(EditorSceneManager.SaveScene(scene, ScenePath), "Test scene save failed.");
                 }
                 Selection.activeGameObject = fixture.gameObject;

@@ -11,7 +11,7 @@ namespace Hanger51.AircraftFramework
     [Serializable] public sealed class H51ManifestMesh
     { public string objectName, materialId; }
     [Serializable] public sealed class H51ManifestPoint
-    { public string id, tool; public Vector3 offsetMeters; }
+    { public string id, tool; public Vector3 offsetMeters, releasedOffsetMeters; }
     [Serializable] public sealed class H51ManifestMount
     {
         public string id, visualName, initialPartId;
@@ -70,7 +70,7 @@ namespace Hanger51.AircraftFramework
                 Check(Finite(m.removalOffsetMeters) && m.removalOffsetMeters.sqrMagnitude > .000001f,
                     "Removal offset must be nonzero and finite: " + m.id);
                 Check(m.fasteners != null && m.connectors != null &&
-                    m.fasteners.Concat(m.connectors).All(p => p != null && Id(p.tool) && Finite(p.offsetMeters)) &&
+                    m.fasteners.Concat(m.connectors).All(p => p != null && Id(p.tool) && Finite(p.offsetMeters) && Finite(p.releasedOffsetMeters)) &&
                     Unique(m.fasteners.Concat(m.connectors).Select(p => p.id)), "Invalid service points: " + m.id);
             }
         }
