@@ -233,6 +233,12 @@ def main():
         mesh("SR71_Service_Cavity_"+label,verts+back,wall,bay,False,False)
         if door:
             mesh("SR71_Access_Door_"+label,verts,faces_local,skin,True,False)
+            # Permanent narrow dark boundary follows the real cut edge. It stays
+            # on the shell when the door moves, making the opening easy to find.
+            outward=Vector(depth_direction).normalized()*-.009
+            tubes("SR71_Access_Seam_"+label,
+                  [[tuple(Vector(verts[k])+outward) for k in (a,b)] for a,b in boundary],
+                  .006,seam)
     extract_patch("L",groups["L"],(.32,0,-.05))
     extract_patch("R",groups["R"],(-.32,0,-.05))
     extract_patch("NoseBay",groups["NoseBay"],(0,0,.30),False)
@@ -241,8 +247,8 @@ def main():
     # Restrict crossings to the exposed crown rather than intersecting wing roots.
     tubes("SR71_Nose_Seams",[[body_pt(y,.30+(math.pi-.60)*i/96,.018) for i in range(97)]
                            for y in (-13.3,-10.2,-5.2,-.5,4.3,8.5,12.8)] +
-          [[body_pt(y,a,.019) for y in [-14+i*3.8/35 for i in range(36)]]
-           for a in (.67,math.pi-.67)],.005,seam)
+          [[body_pt(y,a,.019) for y in [lo+(hi-lo)*i/70 for i in range(71)]]
+           for a in (.67,math.pi-.67) for lo,hi in ((-14,-10.2),(-8.2,13))],.005,seam)
     tubes("SR71_Nose_Trim",[[body_pt(y,a,.025) for y in (-12.7,-12.3,-11.8,-11.4)]
                           for a in (.66,math.pi-.66)],.010,red)
 
@@ -581,7 +587,10 @@ def main():
     size=[max(v[i] for v in all_points)-min(v[i] for v in all_points) for i in range(3)]
     if abs(size[1]-32.73)>.15 or abs(size[0]-16.94)>.12:
         raise RuntimeError("Unexpected visual extent "+str(size))
-    if len(parts)!=124 or len({p["objectName"] for p in parts})!=len(parts):
+    tires=[obj for obj in root.children if obj.name.startswith("SR71_Gear_Tire_")]
+    if len(tires)!=8 or any(abs(min(v.co.z for v in obj.data.vertices)-ground)>.002 for obj in tires):
+        raise RuntimeError("Expected eight tire meshes at common display ground plane")
+    if len(parts)!=126 or len({p["objectName"] for p in parts})!=len(parts):
         raise RuntimeError("Unexpected visual mesh list")
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active=root

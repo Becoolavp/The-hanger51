@@ -6,9 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+Step 193C1 follow-up: permanent visible access-panel boundaries and eight-tire common floor-plane checks in both generator and Unity validator. Source changes only; local checks pending.
+
 ### Step 193C1 — deployed gear and first access openings (local validation pending)
 
-Developer approves B3 exterior with mirrored RESCUE and fin lettering correction; no B3 retest requested. Corrected the source mapping and added separate C1 generator/workshop. 124 named mesh groups, eight visual wheels (2 nose, 3 per main), static gear struts/doors, actual nose underside opening with decorative backing and main bay visual surrounds. Two fictional forward side panels are actual detached skin patches with matching shallow cavities and first-person hold-E hinged motion. No real mechanism, retraction/suspension, inventory integration, actual maintenance geometry or functional systems; main wing bay cutouts remain future. **Step 193 > SR-71 Landing Gear and Access Workshop > Generate, Import & Launch Walkaround**. Previous worlds preserved; floor alignment via tires; F6 views retained. See [C1 guide](Tools/Blender/SR71GroundDisplay.md). Local generation and gameplay pending.
+Developer approves B3 exterior with mirrored RESCUE and fin lettering correction; no B3 retest requested. Corrected the source mapping and added separate C1 generator/workshop. 126 named mesh groups, eight visual wheels (2 nose, 3 per main), static gear struts/doors, actual nose underside opening with decorative backing and main bay visual surrounds. Two fictional forward side panels are actual detached skin patches with matching shallow cavities and first-person hold-E hinged motion. No real mechanism, retraction/suspension, inventory integration, actual maintenance geometry or functional systems; main wing bay cutouts remain future. **Step 193 > SR-71 Landing Gear and Access Workshop > Generate, Import & Launch Walkaround**. Previous worlds preserved; floor alignment via tires; F6 views retained. See [C1 guide](Tools/Blender/SR71GroundDisplay.md). Local generation and gameplay pending.
 
 
 ### Step 193B3 — final exterior visual polish candidate (local generation pending)
