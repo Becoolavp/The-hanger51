@@ -259,12 +259,18 @@ def main():
         # Matched doors use exactly the same skin patches as the cutout.
         # Opened poses are artistic display poses, not retraction geometry.
         name="SR71_Service_Cavity_NoseBay" if label=="N" else "SR71_Gear_Bay_"+label
+        if not faces:raise RuntimeError("Empty visual gear opening "+label)
         verts,fs,boundary,back=recess(name,vertices,faces,(0,0,depth))
         xmin=min(q[0] for q in verts);xmax=max(q[0] for q in verts)
         ymin=min(q[1] for q in verts);ymax=max(q[1] for q in verts)
+        if xmax-xmin<.45 or ymax-ymin<1:
+            raise RuntimeError("Visual opening too small: "+label)
         mid=(xmin+xmax)/2
+        covered=0
         for side,tag in ((-1,"A"),(1,"B")):
-            select=[f for f in fs if (sum(verts[k][0] for k in f)/len(f)-mid)*side>=0]
+            select=[f for f in fs if
+                (sum(verts[k][0] for k in f)/len(f)<mid)==(side<0)]
+            covered+=len(select)
             dv,df,db=patch_data(verts,select)
             edge_x=xmin if side<0 else xmax
             # Approximate an edge pivot from actual cut-edge vertices.
@@ -282,6 +288,7 @@ def main():
             ff=df+[tuple(reversed(tuple(k+count for k in f))) for f in df]
             ff += [(a,b,b+count,a+count) for a,b in db]
             mesh("SR71_Gear_Door_"+label+"_"+tag,vv,ff,skin,True,True)
+        if covered!=len(fs):raise RuntimeError("Door patches do not cover opening "+label)
         # Frame follows the permanent cut boundary; reserve empty volume.
         tubes("SR71_Gear_WellFrame_"+label,
               [[tuple(Vector(verts[k])+Vector((0,0,.018))) for k in (a,b)]
@@ -456,8 +463,11 @@ def main():
                 if i>=61 and 2.78<abs(center.x)<3.68 and 3.25<center.y<7.65:
                     cut.append(face)
                 else:wf.append(face)
+        # Ring runs leading-to-trailing on top, then back along bottom.
+        # The right-side face order above points inward; mirror swaps winding.
+        # End caps follow the same initial inward convention.
         wf.extend([tuple(reversed(range(nv))),tuple(range(len(wv)-nv,len(wv)))])
-        if s<0:
+        if s>0:
             wf=[tuple(reversed(f)) for f in wf];cut=[tuple(reversed(f)) for f in cut]
         mesh("SR71_Wing_"+label,wv,wf,skin,True,False)
         gear_well(label,wv,cut,.38)
