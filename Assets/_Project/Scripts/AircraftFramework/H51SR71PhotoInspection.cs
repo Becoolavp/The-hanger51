@@ -12,7 +12,9 @@ namespace Hanger51.AircraftFramework
         private Camera photo;
         private FirstPersonController controller;
         private int mode;
-        public void Configure(Camera c,Transform m){walkCamera=c;model=m;}
+        [SerializeField] private string heading="STEP 193B — Exterior visual inspection";
+        public void Configure(Camera c,Transform m,string label=null)
+        {walkCamera=c;model=m;if(!string.IsNullOrEmpty(label))heading=label;}
         private void Start()
         {
             controller=GetComponent<FirstPersonController>();
@@ -59,7 +61,7 @@ namespace Hanger51.AircraftFramework
         }
         private void OnGUI()
         {
-            GUI.Box(new Rect(12,12,410,52),"STEP 193B — Exterior visual inspection\nF6: cycle walkaround / front / top / side / rear");
+            GUI.Box(new Rect(12,12,410,52),heading+"\nF6: cycle walkaround / front / top / side / rear");
         }
         private void OnDestroy(){if(photo!=null)Destroy(photo.gameObject);}
     }

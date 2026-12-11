@@ -237,7 +237,7 @@ def main():
     for label,side in (("L",-1),("R",1)):
         # Readable rescue-style text near the canopy shoulder.
         text_patch("SR71_Rescue_Stencil_"+label,"RESCUE",
-            lambda a,b:crown(side*(1.14+.25*b),-10.0+1.00*(a if side<0 else 1-a),.038))
+            lambda a,b:crown(side*(1.14+.25*b),-10.0+1.00*(1-a if side<0 else a),.038))
         painted_paths("SR71_Rescue_Trim_"+label,[
             [(side*1.48,-9.77),(side*.92,-9.77)],
             [(side*1.08,-9.90),(side*.92,-9.77),(side*1.08,-9.64)]],
@@ -455,7 +455,7 @@ def main():
         tubes("SR71_Fin_Seam_"+label,[[fin_pt(t,.73,side,.020) for t in [i/40 for i in range(41)]]
                                     for side in (-1,1)],.0045,seam)
         text_patch("SR71_Fin_Stencil_"+label,"U.S. AIR FORCE",
-            lambda a,b:fin_pt(.46+.13*b,.24+.54*(a if s<0 else 1-a),1,.028))
+            lambda a,b:fin_pt(.46+.13*b,.24+.54*(1-a if s<0 else a),1,.028))
 
     # Validate names and actual extent before the FBX is produced.
     all_points=[obj.matrix_world @ v.co for obj in root.children if obj.type=="MESH" for v in obj.data.vertices]

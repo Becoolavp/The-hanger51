@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C1 — deployed gear and first access openings (local validation pending)
+
+Developer approves B3 exterior with mirrored RESCUE and fin lettering correction; no B3 retest requested. Corrected the source mapping and added separate C1 generator/workshop. 124 named mesh groups, eight visual wheels (2 nose, 3 per main), static gear struts/doors, actual nose underside opening with decorative backing and main bay visual surrounds. Two fictional forward side panels are actual detached skin patches with matching shallow cavities and first-person hold-E hinged motion. No real mechanism, retraction/suspension, inventory integration, actual maintenance geometry or functional systems; main wing bay cutouts remain future. **Step 193 > SR-71 Landing Gear and Access Workshop > Generate, Import & Launch Walkaround**. Previous worlds preserved; floor alignment via tires; F6 views retained. See [C1 guide](Tools/Blender/SR71GroundDisplay.md). Local generation and gameplay pending.
+
+
 ### Step 193B3 — final exterior visual polish candidate (local generation pending)
 
 Developer approves B2 general appearance and requests final red marking/caution/RESCUE/NO STEP detail, visual aerial refueling hatch, skin line accents and visible concentric exhaust decoration. Added a separate B3 generator with 70 named exterior groups and 15 aircraft material definitions. Primary B2 shape preserved. Closed visual hatch, painted warning markings, stylised skin accents and decorative recess rings are nonfunctional artistic approximations, not verified livery/engine/thermal engineering geometry. Same **Step 193 > SR-71 Refined Exterior Workshop > Generate, Import & Launch Walkaround** menu now targets SR71ExteriorPolished; previous generated folders and sofar untouched. F6 review top/rear/side. README and [193B guide](Tools/Blender/SR71RefinedExterior.md) updated. Local Blender/Unity execution and visual approval pending before next development phase.
