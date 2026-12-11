@@ -6,6 +6,12 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C5B2 — parked visual proportion candidate (local validation pending)
+
+Reference: user-provided Lockheed SR-71 Researcher's Handbook Vol II, Figure 1-2 (printed 1-3), general exterior views. The new game-art candidate starts from the C4 exterior without the experimental C5B wing fairing. Length/span remain the existing visual targets; the new parked-height target is 5.64 m. The split between a slightly shorter fin silhouette and a lower display stance is an artistic assumption, not a measurement of the original aircraft or a mechanical change. Tire size, local wing/body thickness, bay geometry and functional retraction remain unverified. Do not use the candidate as engineering data. The Blender export now checks and records actual overall mesh extent; Unity validates the imported parked envelope, including height. F6 adds orthographic front/top/side/rear comparison cameras in this candidate only. F7/F8/F10/F12 retain prior visual diagnostics, not a corrected animation or clearance proof. Use the same workshop to generate a separate C5B2 prefab/scene. No production scene or C5B assets overwritten. Local execution and visual approval pending.
+
+
+
 ### Step 193C5B — visual bay shape and surface fit lab (local test pending)
 
 C5A local screenshots/report: nose AABB 0/4244 outside; L/R 2904/6736 outside each, visible main-wheel upper-skin clipping. C5B isolated stylized model widens main visual openings, blends the wing-root art surfaces to give more visual space, matches door patches to the new openings, and derives recess roofs from the art surface. Nose exterior unchanged; original deployed gear meshes/positions retained. New F12 static-trial door toggle and F8 sampled vertical surface report (roof/closed door/outer skin); F7 old baseline retained, no revised path or complete fit proof. 172 named groups, same workshop, separate C5B output. No operational mechanism or real aircraft geometry claimed; local execution and visual approval pending. README and [guide](Tools/Blender/SR71GroundDisplay.md) updated. Previous scenes untouched.

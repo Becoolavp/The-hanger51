@@ -12,9 +12,19 @@ namespace Hanger51.AircraftFramework
         private Camera photo;
         private FirstPersonController controller;
         private int mode;
+        [SerializeField] private bool orthographicComparison;
+        [SerializeField] private Bounds comparisonBounds;
         [SerializeField] private string heading="STEP 193B — Exterior visual inspection";
-        public void Configure(Camera c,Transform m,string label=null)
-        {walkCamera=c;model=m;if(!string.IsNullOrEmpty(label))heading=label;}
+        public void Configure(Camera c,Transform m,string label=null,bool orthographic=false)
+        {
+            walkCamera=c;model=m;if(!string.IsNullOrEmpty(label))heading=label;
+            orthographicComparison=orthographic;
+            if(orthographic && m!=null)
+            {
+                var rs=m.GetComponentsInChildren<Renderer>();
+                if(rs.Length>0){comparisonBounds=rs[0].bounds;foreach(var r in rs)comparisonBounds.Encapsulate(r.bounds);}
+            }
+        }
         private void Start()
         {
             controller=GetComponent<FirstPersonController>();
@@ -42,6 +52,7 @@ namespace Hanger51.AircraftFramework
                 if(renderers.Length==0)return;
                 Bounds b=renderers[0].bounds;
                 foreach(var r in renderers)b.Encapsulate(r.bounds);
+                if(orthographicComparison && comparisonBounds.size.sqrMagnitude>0)b=comparisonBounds;
                 var nose=model.GetComponentsInChildren<Transform>();
                 Transform front=null;
                 foreach(var t in nose)if(t.name=="SR71_Canopy_Front_Frame"){front=t;break;}
@@ -53,6 +64,16 @@ namespace Hanger51.AircraftFramework
                 Vector3 offset=mode==1?f*26+side*19+Vector3.up*13:
                     mode==2?f*1+Vector3.up*39:
                     mode==3?side*34+Vector3.up*5:-f*24+side*17+Vector3.up*8;
+                if(orthographicComparison)
+                {
+                    offset=mode==1?f*40:mode==2?Vector3.up*45:mode==3?side*45:-f*40;
+                    photo.orthographic=true;
+                    float length=Mathf.Abs(f.x)*b.size.x+Mathf.Abs(f.z)*b.size.z;
+                    float span=Mathf.Abs(side.x)*b.size.x+Mathf.Abs(side.z)*b.size.z;
+                    float horizontal=mode==3?length:span;
+                    float vertical=mode==2?length:b.size.y;
+                    photo.orthographicSize=1.12f*Mathf.Max(vertical*.5f,horizontal*.5f/Mathf.Max(.1f,photo.aspect));
+                }
                 photo.transform.position=b.center+offset;
                 if(mode==2)photo.transform.rotation=Quaternion.LookRotation(b.center-photo.transform.position,f);
                 else photo.transform.LookAt(b.center);
@@ -61,7 +82,7 @@ namespace Hanger51.AircraftFramework
         }
         private void OnGUI()
         {
-            GUI.Box(new Rect(12,12,410,52),heading+"\nF6: cycle walkaround / front / top / side / rear");
+            GUI.Box(new Rect(12,12,460,52),heading+"\nF6: cycle walkaround / front / top / side / rear"+(orthographicComparison?" (orthographic)":""));
         }
         private void OnDestroy(){if(photo!=null)Destroy(photo.gameObject);}
     }
