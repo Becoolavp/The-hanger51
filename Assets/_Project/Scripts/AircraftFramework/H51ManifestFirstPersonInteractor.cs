@@ -72,9 +72,11 @@ namespace Hanger51.AircraftFramework
             if (current == null) return;
             bool allowed = Allowed(current,out string reason);
             current.Highlight(true,allowed);
-            if (keyboard.hKey.wasPressedThisFrame && (inventoryBridge == null || fixture.Installed(current.MountIndex)))
+            if (keyboard.hKey.wasPressedThisFrame && (inventoryBridge == null ||
+                (fixture.Installed(current.MountIndex) && string.IsNullOrEmpty(current.PointId))))
             { fixture.DemoWear(current.MountIndex); feedback = "Diagnostic wear applied."; feedbackUntil = Time.unscaledTime + 2; }
-            if (inventoryBridge != null && keyboard.jKey.wasPressedThisFrame && fixture.Installed(current.MountIndex))
+            if (inventoryBridge != null && keyboard.jKey.wasPressedThisFrame &&
+                fixture.Installed(current.MountIndex) && string.IsNullOrEmpty(current.PointId))
             { fixture.DemoSealDamage(current.MountIndex); feedback = "Diagnostic seal damage applied."; feedbackUntil = Time.unscaledTime + 2; }
             if (!keyboard.eKey.isPressed || consumed) return;
             if (!allowed)
@@ -106,10 +108,13 @@ namespace Hanger51.AircraftFramework
             {
                 bool allowed = Allowed(current,out string reason);
                 string label = allowed ? "Hold E — " + Label(current) : Label(current) + " — " + reason;
-                var rect = new Rect(Screen.width/2f-275,Screen.height/2f+35,550,80);
+                var rect = new Rect(Screen.width/2f-310,Screen.height/2f+35,620,88);
                 GUI.Box(rect, "");
-                GUI.Label(rect,label + "\n" + fixture.Status(current.MountIndex) +
-                    (inventoryBridge == null ? "\nH: apply diagnostic wear" : "\nH: wear | J: seal damage (installed test part)"),center);
+                string status=inventoryBridge==null ? fixture.Status(current.MountIndex) : inventoryBridge.TargetStatus(current);
+                string hint=inventoryBridge==null ? "\nH: apply diagnostic wear" :
+                    fixture.Installed(current.MountIndex) && string.IsNullOrEmpty(current.PointId) ?
+                    "\nH: wear | J: seal damage (cap)" : "";
+                GUI.Label(rect,label + "\n" + status + hint,center);
                 if (held > 0)
                 {
                     GUI.Box(new Rect(Screen.width/2f-100,rect.yMax+4,200,8),"");

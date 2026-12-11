@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 192 visual approval and stored fastener presentation (2026-12-11; follow-up local testing pending)
+
+Developer approved the initial inventory test. Added a scoped Step 192 presentation change: bolts animate out, hide when fully released, and retain a stored state. When the cap is seated, temporary empty-seat targets permit hold-E wrench reinstallation with reverse animation. No hardware is destroyed or duplicated. Cap prompts explicitly show the original part's health, hours, damage and short serial; bolt/connector prompts show attachment status rather than incorrectly displaying cap condition as hardware condition. H/J wear controls target the installed cap only. Ordinary fastener storage is abstracted; individual hardware condition/inventory, actual holes and receptacles, captive hardware exceptions and cable geometry remain production requirements. Existing Step 190/191 diagnostics and production scene files unchanged. Relaunch Step 192 after pulling. Local compile and revised gameplay validation pending.
+
+
 Step 192 follow-up: added preview-scene inventory token round-trip regression (serial, condition, hours, damage), and blocked-placement check before consuming the cap inventory token. Local Unity validation remains pending.
 
 ### Step 192 — Original-component inventory round trip (local validation pending)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hanger51.Inventory;
 using Hanger51.Player;
 using UnityEngine;
@@ -21,13 +22,41 @@ namespace Hanger51.AircraftFramework
         private bool externalPose, authorizeInstall;
         private Collider[] capColliders;
         private Vector3 capSize;
+        private readonly Dictionary<H51ManifestPointBinding,GameObject> boltSeats =
+            new Dictionary<H51ManifestPointBinding,GameObject>();
+        private Material seatMaterial;
         private Transform Cap => fixture.Bindings[0].visual;
         private bool HasPart => partItem != null && inventory.CountItem(partItem) == 1;
         private bool Carrying => HasPart && inventory.EquippedItem == partItem;
         private bool WrenchEquipped => wrench != null && inventory.EquippedItem == wrench;
         public string Hud => !fixture.Ready ? "Fixture unavailable" :
             "Load output " + fixture.DemoOutput(0).ToString("F0") + "% | Equipped: " +
-            (inventory.EquippedItem == null ? "None" : inventory.EquippedItem.DisplayName);
+            (inventory.EquippedItem == null ? "None" : inventory.EquippedItem.DisplayName) +
+            " | Bolts stored: " + StoredBoltCount();
+        private int StoredBoltCount()
+        {
+            if (!fixture.Ready) return 0;
+            int count=0;
+            foreach(var p in fixture.Bindings[0].points)
+                if(fixture.IsFastener(0,p.id) && !fixture.PointAttached(0,p.id) &&
+                    fixture.PointMotionComplete(0,p)) count++;
+            return count;
+        }
+        public string TargetStatus(H51ManifestServiceTarget target)
+        {
+            if(!fixture.Ready)return "Fixture unavailable";
+            if(fixture.IsFastener(0,target.PointId))
+                return fixture.PointAttached(0,target.PointId) ? "Bolt: installed" :
+                    fixture.PointMotionComplete(0,FindPoint(target.PointId)) ? "Bolt: stored for reinstallation" : "Bolt: moving";
+            if(!string.IsNullOrEmpty(target.PointId) && target.PointId!=MountTarget)
+                return fixture.PointAttached(0,target.PointId) ? "Connector: attached" : "Connector: disconnected";
+            var p=fixture.ReadOriginalPart(0);
+            return "Cap — "+p.health.ToString("F0")+"% | "+p.hours.ToString("F1")+" h | "+
+                string.Join(", ",p.damage.ConvertAll(x=>x.id+" "+(x.severity*100).ToString("F0")+"%"))+
+                " | ID "+p.serial.Substring(0,8);
+        }
+        private H51ManifestPointBinding FindPoint(string id) =>
+            Array.Find(fixture.Bindings[0].points,p=>p.id==id);
         public void Configure(H51ManifestFixture f,PlayerInventory inv,FirstPersonController controller,
             InventoryItemDropper itemDropper,Transform toolView)
         { fixture=f; inventory=inv; player=controller; dropper=itemDropper; wrenchView=toolView; }
@@ -59,6 +88,60 @@ namespace Hanger51.AircraftFramework
             fixture.ExternalPose = i => i==0 && externalPose;
             fixture.ExternalInstallAllowed = i => i!=0 || authorizeInstall;
             dropper.OverrideDrop=Drop;
+            CreateBoltSeats();
+        }
+        // Test-only seating targets. A dark disc marks the empty seat; it is not
+        // a modeled bore or threaded hole. Actual hardware remains the same object.
+        private void CreateBoltSeats()
+        {
+            var shader=Shader.Find("Universal Render Pipeline/Lit");
+            if(shader==null)shader=Shader.Find("Standard");
+            if(shader!=null)
+            {
+                seatMaterial=new Material(shader){name="H51 empty bolt seat (test)"};
+                seatMaterial.color=new Color(.045f,.055f,.06f,1);
+            }
+            foreach(var p in fixture.Bindings[0].points)
+            {
+                if(!fixture.IsFastener(0,p.id))continue;
+                var seat=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                seat.name="Empty bolt seat "+p.id;
+                seat.transform.SetPositionAndRotation(p.marker.position-p.marker.up*.013f,p.marker.rotation);
+                seat.transform.localScale=new Vector3(.062f,.004f,.062f);
+                seat.transform.SetParent(p.marker,true);
+                var renderer=seat.GetComponent<Renderer>();
+                if(seatMaterial!=null)renderer.sharedMaterial=seatMaterial;
+                var solid=seat.GetComponent<Collider>();
+                if(solid!=null)solid.enabled=false;
+                // A shallow trigger slightly above the seat makes it easy to target
+                // from an oblique first-person angle without creating solid geometry.
+                var hit=seat.AddComponent<BoxCollider>();
+                hit.isTrigger=true; hit.center=new Vector3(0,3f,0);
+                hit.size=new Vector3(1.2f,8f,1.2f);
+                var target=seat.AddComponent<H51ManifestServiceTarget>();
+                target.Configure(fixture,0,p.id);
+                seat.SetActive(false);
+                boltSeats.Add(p,seat);
+            }
+        }
+        private void UpdateBoltPresentation()
+        {
+            bool installed=fixture.Installed(0);
+            bool capSeated=installed && Vector3.Distance(Cap.position,
+                fixture.Bindings[0].installedPose.position)<=.005f;
+            foreach(var entry in boltSeats)
+            {
+                var p=entry.Key;
+                bool attached=fixture.PointAttached(0,p.id);
+                bool settled=fixture.PointMotionComplete(0,p);
+                // Stay visible throughout extraction and reverse installation.
+                // Once fully released, keep the existing object hidden, not destroyed.
+                bool stored=!attached && settled;
+                if(p.hardware.gameObject.activeSelf==stored)
+                    p.hardware.gameObject.SetActive(!stored);
+                bool showSeat=stored && capSeated;
+                if(entry.Value.activeSelf!=showSeat)entry.Value.SetActive(showSeat);
+            }
         }
         private void RefreshItem(H51PartState state)
         {
@@ -76,6 +159,7 @@ namespace Hanger51.AircraftFramework
         {
             if(partItem==null || !fixture.Ready)return;
             if(wrenchView!=null)wrenchView.gameObject.SetActive(WrenchEquipped);
+            UpdateBoltPresentation();
             if(!externalPose)return;
             if(HasPart)
             {
@@ -92,6 +176,8 @@ namespace Hanger51.AircraftFramework
         public string Label(H51ManifestServiceTarget t)
         {
             if(t.PointId==MountTarget)return "Install carried cap";
+            if(fixture.IsFastener(0,t.PointId))
+                return (fixture.PointAttached(0,t.PointId) ? "Remove bolt " : "Install bolt ") + t.PointId;
             if(string.IsNullOrEmpty(t.PointId) && !fixture.Installed(0))return "Pick up cap to inventory";
             return t.Label;
         }
@@ -214,6 +300,12 @@ namespace Hanger51.AircraftFramework
         {
             if(dropper!=null)dropper.OverrideDrop=null;
             if(fixture!=null){fixture.ExternalPose=null;fixture.ExternalInstallAllowed=null;}
+            foreach(var entry in boltSeats)
+            {
+                if(entry.Key.hardware!=null)entry.Key.hardware.gameObject.SetActive(true);
+                if(entry.Value!=null)Destroy(entry.Value);
+            }
+            if(seatMaterial!=null)Destroy(seatMaterial);
             if(partItem!=null)Destroy(partItem);
             if(wrench!=null)Destroy(wrench);
         }

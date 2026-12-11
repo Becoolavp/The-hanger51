@@ -33,6 +33,15 @@ namespace Hanger51.AircraftFramework
         public Func<int,bool> ExternalInstallAllowed { get; set; }
         public H51PartState ReadOriginalPart(int index) =>
             Ready && index >= 0 && index < serials.Length ? assembly.ReadPart(serials[index]) : null;
+        public bool IsFastener(int index, string id) =>
+            Ready && index >= 0 && index < manifest.mounts.Length &&
+            manifest.mounts[index].fasteners.Any(p => p.id == id);
+        public bool PointMotionComplete(int index, H51ManifestPointBinding point)
+        {
+            if (!Ready || point == null) return false;
+            float goal = PointAttached(index,point.id) ? 0f : 1f;
+            return travel.TryGetValue(point,out float t) && Mathf.Abs(t-goal) <= .001f;
+        }
         public string ToolFor(int index, string id)
         {
             if (!Ready || string.IsNullOrEmpty(id)) return "";
