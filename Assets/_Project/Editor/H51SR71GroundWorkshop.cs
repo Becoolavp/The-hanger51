@@ -301,7 +301,7 @@ namespace Hanger51.EditorTools
                     var material=part.Contains("_Gear_Tire_")?(part.Contains("_Tire_N")?tire:silverTire):
                         part.Contains("_Gear_HubDetail_")||part.Contains("_Gear_Cap_")||part.Contains("_Gear_Rod_")||part.Contains("_Gear_Collar_")?chrome:
                         part.Contains("_Gear_Hub_")||part.Contains("_Gear_Upper_")||part.Contains("_Gear_Axle_")||
-                        part.Contains("_Gear_WellFrame_")||part.Contains("_Gear_WellRibs_")||
+                        part.Contains("_Gear_WellRibs_")||
                         part.Contains("_Gear_Brace_")||part.Contains("_Access_Frame_")||
                         part.Contains("_Gear_BrakeCover_")?gearMetal:
                         part.Contains("_Gear_DoorHinges_")||part.Contains("_Gear_WellFrame_")?bay:
