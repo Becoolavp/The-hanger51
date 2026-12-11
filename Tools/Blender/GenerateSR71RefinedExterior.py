@@ -1,4 +1,4 @@
-"""Step 193B: photograph-inspired SR-71 exterior for visual game use only.
+"""Step 193B2: photograph-inspired SR-71 exterior for visual game use only.
 The visible contours are artistic estimates; no functional propulsion geometry,
 aircraft drawings, or aerodynamic design data. Run in background Blender.
 """
@@ -42,6 +42,11 @@ def main():
     shadow=mat("Shadow",(.008,.009,.011),0,.96)
     seam=mat("Seam",(.020,.023,.026),0,.70)
     red=mat("Muted red trim",(.29,.035,.028),0,.66)
+    stencil=mat("Stencil paint",(.60,.62,.63),0,.68)
+    inner=mat("Decorative recess",(.047,.043,.040),.16,.81)
+    accent=mat("Warm metal accent",(.19,.15,.12),.48,.51)
+    lamp_red=mat("Red lens",(.36,.025,.025),.12,.24)
+    lamp_green=mat("Green lens",(.025,.23,.10),.12,.24)
     def mesh(name,v,f,m,smooth=False,closed=True):
         data=bpy.data.meshes.new(name+"_Mesh")
         data.from_pydata(v,[],f)
@@ -122,23 +127,28 @@ def main():
 
     # Continuous sculpted central shell: chine edge is part of the section, not
     # a flat slab crossing a separate round tube. Artistic surface stations.
-    body=[(-16.365,.012,.012,.012),(-15.7,.30,.12,.10),(-14.6,.78,.27,.22),
-          (-13,1.40,.48,.35),(-11,1.85,.68,.48),(-8,2.0,.82,.62),
-          (-4,2.05,.92,.72),(0,2.15,.94,.75),(5,2.20,.88,.67),
-          (9,1.85,.72,.52),(12,1.25,.48,.34),(14.5,.65,.24,.18),(16.365,.015,.015,.015)]
+    body=[(-16.365,.012,.012,.012),(-15.8,.40,.10,.08),(-14.6,1.02,.22,.17),
+          (-13,1.55,.39,.28),(-11,1.97,.62,.42),(-8,2.32,.80,.53),
+          (-4,2.65,.90,.62),(0,2.80,.92,.68),(5,2.63,.86,.64),
+          (9,2.10,.70,.49),(12,1.48,.47,.32),(14.5,.79,.23,.17),(16.365,.015,.015,.015)]
     def body_pt(y,a,offset=0):
         w,top,bottom=interp(body,y)
         ca,sa=math.cos(a),math.sin(a)
         # Flatten out toward the chine tips while preserving a rounded spine.
-        z=(top if sa>=0 else bottom)*math.copysign(abs(sa)**1.55,sa)
+        # A sharper chine and rounded central crown, blended continuously.
+        z=(top if sa>=0 else bottom)*math.copysign(abs(sa)**2.35,sa)
         return ((w+offset)*ca,y,z+offset*sa)
     rings("SR71_Fuselage",[[body_pt(y,2*math.pi*i/96) for i in range(96)]
                           for y in samples(body,150)],skin)
     # Restrained circumferential panel seams, not actual maintenance boundaries.
-    tubes("SR71_Nose_Seams",[[body_pt(y,.06+math.pi*i/64,.005) for i in range(65)]
-                           for y in (-13.3,-10.0,-5.2,-.5,4.3,8.5,12.8)],.008,seam)
-    tubes("SR71_Nose_Trim",[[body_pt(y,a,.009) for y in (-12.7,-12.3,-11.8,-11.4)]
-                          for a in (.66,math.pi-.66)],.013,red)
+    # Keep thin lines above the tessellated skin to avoid coplanar flicker.
+    # Restrict crossings to the exposed crown rather than intersecting wing roots.
+    tubes("SR71_Nose_Seams",[[body_pt(y,.30+(math.pi-.60)*i/96,.018) for i in range(97)]
+                           for y in (-13.3,-10.0,-5.2,-.5,4.3,8.5,12.8)] +
+          [[body_pt(y,a,.019) for y in [-14+i*27/120 for i in range(121)]]
+           for a in (.67,math.pi-.67)],.005,seam)
+    tubes("SR71_Nose_Trim",[[body_pt(y,a,.025) for y in (-12.7,-12.3,-11.8,-11.4)]
+                          for a in (.66,math.pi-.66)],.010,red)
 
     # Framed, low-profile tandem canopy surfaces. The tinted faces are distinct
     # from surrounding black fairing; no transparent interior is implied.
@@ -146,7 +156,10 @@ def main():
         # Each station describes x-halfwidth, base height and ridge height.
         def pos(y,t):
             width,base,peak=interp(rows,y)
-            return (width*t,y,base+(peak-base)*(1-abs(t)**1.5))
+            # More angular canopy cross-section; defined center ridge and shoulders.
+            a=abs(t)
+            factor=1-.34*a if a<=.38 else (1-.34*.38)*(1-a)/.62
+            return (width*t,y,base+(peak-base)*factor)
         grid=[-1,-.72,-.38,0,.38,.72,1]
         ys=samples(rows,36)
         v=[pos(y,t) for y in ys for t in grid]
@@ -168,7 +181,7 @@ def main():
         # Inset angular window patches on both sides with black perimeter bars.
         vv=[];ff=[]
         for side in (-1,1):
-            for begin,end,lo,hi in ((.18,.40,.16,.76),(.45,.82,.22,.79)):
+            for begin,end,lo,hi in (((.14,.38,.08,.80),(.43,.83,.26,.88)) if label=="Front" else ((.30,.73,.48,.89),)):
                 a=rows[0][0]+(rows[-1][0]-rows[0][0])*begin
                 b=rows[0][0]+(rows[-1][0]-rows[0][0])*end
                 k=len(vv)
@@ -176,25 +189,25 @@ def main():
                     y=a+(b-a)*q/8
                     for t in (lo,(lo+hi)/2,hi):
                         x,yy,z=pos(y,side*t)
-                        vv.append((x+side*.012,yy,z+.018))
+                        vv.append((x+side*.016,yy,z+.030))
                 for j in range(8):
                     for i in range(2):
                         z=k+j*3+i
                         face=(z,z+1,z+4,z+3)
                         ff.append(face if side==1 else tuple(reversed(face)))
         mesh("SR71_Canopy_"+label+"_Glass",vv,ff,glass,False,False)
-    canopy("Front",[(-12.15,.10,.47,.49),(-11.1,.55,.58,1.02),(-10.3,.63,.62,1.19),
-                    (-9.4,.59,.68,1.16),(-8.8,.20,.76,.79)])
-    canopy("Rear",[(-8.65,.14,.76,.79),(-8.0,.55,.77,1.12),(-7.0,.55,.80,1.13),
-                   (-6.25,.42,.82,.99),(-5.6,.10,.86,.87)])
+    canopy("Front",[(-12.15,.12,.48,.50),(-11.3,.48,.55,.95),(-10.65,.63,.64,1.28),
+                    (-9.55,.64,.69,1.26),(-8.80,.40,.77,.94),(-8.55,.17,.79,.80)])
+    canopy("Rear",[(-8.48,.16,.79,.80),(-7.95,.51,.80,1.08),(-7.25,.57,.83,1.16),
+                   (-6.55,.51,.85,1.13),(-5.7,.18,.89,.92)])
 
     for label,s in (("L",-1),("R",1)):
         # Sculpted wing skin. Leading and trailing edges close to a narrow edge
         # instead of a uniformly thick plate. Shape is visual, not flight data.
-        wing=[(.82,-4.6,12.0,.02,.41),(2.2,-3.6,11.9,.03,.35),
-              (3.8,-.6,11.9,.05,.32),(5.3,1.2,11.8,.07,.27),
-              (6.4,2.8,11.65,.08,.20),(7.5,4.65,11.35,.09,.12),
-              (8.2,5.95,10.85,.10,.065),(8.47,6.9,10.0,.10,.018)]
+        wing=[(.82,-6.2,12.8,.02,.36),(2.2,-4.9,12.75,.03,.32),
+              (3.8,-1.8,12.55,.05,.29),(5.3,.45,12.42,.07,.24),
+              (6.4,2.1,12.23,.08,.18),(7.5,3.85,11.98,.09,.105),
+              (8.2,5.1,11.76,.10,.053),(8.47,5.85,11.55,.10,.012)]
         def wing_pt(x,u,top=True,offset=0):
             lead,trail,z,h=interp(wing,x)
             thickness=h*(math.sin(math.pi*max(0,min(1,u)))**.70)
@@ -206,22 +219,59 @@ def main():
                 x=xa+(xb-xa)*j/n
                 # Thin gap at control boundaries, rounded outer cross-section.
                 rr=[wing_pt(x,ua+(ub-ua)*(1-math.cos(math.pi*k/30))/2,True) for k in range(31)]
-                rr += [wing_pt(x,ua+(ub-ua)*(1-math.cos(math.pi*k/30))/2,False) for k in range(29,0,-1)]
+                # Include BOTH lower cut-edge vertices for a clean vertical
+                # hinge closure, skipping only coincident full-chord endpoints.
+                k_start=30 if ub<.999999 else 29
+                k_end=-1 if ua>.000001 else 0
+                rr += [wing_pt(x,ua+(ub-ua)*(1-math.cos(math.pi*k/30))/2,False)
+                       for k in range(k_start,k_end,-1)]
                 rows.append(rr)
             return rings(name,rows,m)
         wing_shell("SR71_Wing_"+label,.82,8.47,0,.862,skin)
-        wing_shell("SR71_Elevon_Inner_"+label,.84,4.1,.866,.997,edge,30)
-        wing_shell("SR71_Elevon_Outer_"+label,5.55,8.47,.866,.997,edge,30)
-        # seam and restrained red outline accents follow the modeled skin.
+        wing_shell("SR71_Elevon_Inner_"+label,.84,4.1,.865,.997,edge,30)
+        wing_shell("SR71_Elevon_Outer_"+label,5.55,8.47,.865,.997,edge,30)
+        # Continuous finish strips beneath the pod and narrow intentional hinge gap.
+        wing_shell("SR71_Wing_Fairing_"+label,4.08,5.57,.864,.997,skin,20)
+        # Don't run surface seams through the central body or nacelle.
         paths=[]
-        for x in (2.2,3.1,6.1,7.25,8.0):
-            paths.append([wing_pt(x,u,True,.006) for u in [i*.83/36+.02 for i in range(37)]])
-        for u in (.32,.64,.84):
-            paths.append([wing_pt(x,u,True,.006) for x in [1.2+i*7.1/55 for i in range(56)]])
-        tubes("SR71_Wing_Seams_"+label,paths,.007,seam)
+        for x in (3.0,6.18,7.25,8.0):
+            paths.append([wing_pt(x,u,True,.020) for u in [i*.78/60+.05 for i in range(61)]])
+        for u in (.34,.65,.84):
+            for a,b in ((2.93,3.42),(6.15,8.25)):
+                paths.append([wing_pt(a+(b-a)*i/65,u,True,.020) for i in range(66)])
+        tubes("SR71_Wing_Seams_"+label,paths,.0045,seam)
+        # Subdued no-step style perimeter, fitted to exposed surface.
         tubes("SR71_Wing_Trim_"+label,[
-            [wing_pt(2.15,u,True,.012) for u in [.18+i*.60/36 for i in range(37)]],
-            [wing_pt(x,.78,True,.012) for x in [2.15+i*1.5/28 for i in range(29)]]],.012,red)
+            [wing_pt(x,.78,True,.025) for x in [6.2+i*1.85/60 for i in range(61)]],
+            [wing_pt(6.2,u,True,.025) for u in [.52+i*.26/32 for i in range(33)]],
+            [wing_pt(8.05,u,True,.025) for u in [.52+i*.26/32 for i in range(33)]]],.009,red)
+        # Small fictional stencil, projected onto the upper wing, not a claimed
+        # serial-specific livery. Uses Blender's bundled vector font.
+        def text_patch(name,body,project):
+            curve=bpy.data.curves.new(name+"_Font","FONT")
+            curve.body=body;curve.align_x="CENTER";curve.align_y="CENTER"
+            obj=bpy.data.objects.new(name+"_Temp",curve)
+            scene.collection.objects.link(obj)
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True);bpy.context.view_layer.objects.active=obj
+            bpy.ops.object.convert(target="MESH")
+            obj=bpy.context.object
+            data=obj.data
+            xs=[v.co.x for v in data.vertices];ys=[v.co.y for v in data.vertices]
+            xmin,xmax=min(xs),max(xs);ymin,ymax=min(ys),max(ys)
+            vv=[project((v.co.x-xmin)/(xmax-xmin),(v.co.y-ymin)/(ymax-ymin))
+                for v in data.vertices]
+            ff=[tuple(face.vertices) for face in data.polygons]
+            bpy.data.objects.remove(obj,do_unlink=True)
+            mesh(name,vv,ff,stencil,False,False)
+        text_patch("SR71_Wing_Stencil_"+label,"USAF" if label=="R" else "H51",
+                   lambda a,b: wing_pt(6.28+1.52*(a if s>0 else 1-a),.59-.12*b,True,.031))
+        # Small coloured tip lens within the existing span, for exterior inspection only.
+        x=8.43
+        lead,trail,z,h=interp(wing,x)
+        rings("SR71_Tip_Lens_"+label,[[(s*(x+.022*math.cos(2*math.pi*k/20)),
+                y,z+.018*math.sin(2*math.pi*k/20)) for k in range(20)]
+                for y in (lead+.13,lead+.20,lead+.27)],lamp_red if label=="L" else lamp_green)
         # Decorative nacelle silhouette and shallow visual recesses. These are
         # not a modeled engine, duct or functional inlet/exhaust mechanism.
         xc=s*4.75
@@ -241,30 +291,40 @@ def main():
         radial("SR71_Inlet_Cone_"+label,[(-5.35,.012),(-5.1,.16),(-4.62,.40),(-4.0,.66),
                                          (-3.43,.75)],skin,True)
         radial("SR71_Inlet_Shadow_"+label,[(-3.38,.87),(-3.36,.86)],shadow,True)
-        radial("SR71_Exhaust_Rim_"+label,[(13.25,.94),(13.5,.92),(13.72,.89),
-                                          (13.78,.85),(13.73,.79),(13.48,.78)],heat)
-        radial("SR71_Exhaust_Shadow_"+label,[(13.40,.79),(13.42,.79)],shadow,True)
-        # Short exterior heat-toned strips suggest segmented nozzle appearance.
-        # No interior details or real mechanism.
-        v=[];f=[]
-        for k in range(20):
-            a=2*math.pi*k/20+.012;b=2*math.pi*(k+1)/20-.012
-            start=len(v)
-            for y,r in ((12.95,.97),(13.38,.93),(13.70,.895)):
-                for j in range(5):
-                    t=a+(b-a)*j/4
-                    v.append((xc+r*math.cos(t),y,r*math.sin(t)))
-            for j in range(2):
-                for i in range(4):
-                    q=start+j*5+i;f.append((q,q+5,q+6,q+1))
-        mesh("SR71_Exhaust_Petals_"+label,v,f,heat,True,False)
+        # Exterior appearance only: decorative shadow cup with no through-flow,
+        # no mechanism and no modeled engine. A deep-looking dark background
+        # replaces the previous almost-flush circular face.
+        radial("SR71_Exhaust_Rim_"+label,[(13.24,.953),(13.48,.935),(13.69,.912),
+                                          (13.77,.875),(13.76,.826),(13.67,.797)],heat)
+        radial("SR71_Exhaust_Recess_"+label,[(13.67,.797),(13.39,.775),
+                                             (13.04,.753),(12.77,.705)],inner,reverse=True)
+        radial("SR71_Exhaust_Shadow_"+label,[(12.73,.705),(12.76,.705)],shadow,True)
+        # Decorative overlapping-looking outer plates, visibly separated by narrow
+        # gaps. Stylised geometry for the game, not an actual nozzle assembly.
+        for group,material in (("Petals",heat),("Accent",accent)):
+            v=[];f=[]
+            for k in range(24):
+                if (k%3==0)!=(group=="Accent"):continue
+                a=2*math.pi*k/24+.019;b=2*math.pi*(k+1)/24-.019
+                start=len(v)
+                for y,radius in ((12.95,1.005),(13.23,.976),(13.49,.953),(13.69,.925)):
+                    for j in range(7):
+                        t=a+(b-a)*j/6
+                        r=radius+.008*math.sin(math.pi*j/6)
+                        v.append((xc+r*math.cos(t),y,r*math.sin(t)))
+                for j in range(3):
+                    for i in range(6):
+                        q=start+j*7+i;f.append((q,q+7,q+8,q+1))
+            mesh("SR71_Exhaust_"+group+"_"+label,v,f,material,True,False)
+        radial("SR71_Exhaust_Band_"+label,[(12.83,1.008),(12.90,1.008),
+                                            (12.96,1.003)],metal)
         tubes("SR71_Nacelle_Seams_"+label,
-              [[(xc+(interp(pod,y)[0]+.006)*math.cos(2*math.pi*i/96),y,
-                 (interp(pod,y)[0]+.006)*math.sin(2*math.pi*i/96)) for i in range(97)]
-               for y in (-2.6,.3,4.2,8.3,11.7)],.009,seam)
+              [[(xc+(interp(pod,y)[0]+.020)*math.cos(2*math.pi*i/96),y,
+                 (interp(pod,y)[0]+.020)*math.sin(2*math.pi*i/96)) for i in range(97)]
+               for y in (-2.6,.3,4.2,8.3,11.7)],.0045,seam)
         # Sculpted canted fin with tapered edges and subtle panel seam.
-        fin=[(0,4.8,12.95,.17),(0.25,5.7,12.80,.14),(0.60,7.2,12.28,.085),
-             (0.91,8.35,11.80,.045),(1,8.62,11.55,.016)]
+        fin=[(0,4.8,12.95,.17),(0.25,5.8,12.68,.14),(0.60,7.55,12.10,.085),
+             (0.91,8.80,11.55,.041),(1,9.02,11.40,.016)]
         def fin_pt(t,u,side=1,off=0):
             le,te,h=interp(fin,t)
             return (s*(4.75-1.05*t+side*(h*math.sin(math.pi*u)**.65+off)),
@@ -272,15 +332,15 @@ def main():
         rings("SR71_Fin_"+label,[
             [fin_pt(t,k/30,1) for k in range(31)]+[fin_pt(t,k/30,-1) for k in range(29,0,-1)]
             for t in [i/48 for i in range(49)]],edge)
-        tubes("SR71_Fin_Seam_"+label,[[fin_pt(t,.73,side,.007) for t in [i/40 for i in range(41)]]
-                                    for side in (-1,1)],.008,seam)
+        tubes("SR71_Fin_Seam_"+label,[[fin_pt(t,.73,side,.020) for t in [i/40 for i in range(41)]]
+                                    for side in (-1,1)],.0045,seam)
 
     # Validate names and actual extent before the FBX is produced.
     all_points=[obj.matrix_world @ v.co for obj in root.children if obj.type=="MESH" for v in obj.data.vertices]
     size=[max(v[i] for v in all_points)-min(v[i] for v in all_points) for i in range(3)]
     if abs(size[1]-32.73)>.15 or abs(size[0]-16.94)>.12:
         raise RuntimeError("Unexpected visual extent "+str(size))
-    if len(parts)!=37 or len({p["objectName"] for p in parts})!=len(parts):
+    if len(parts)!=49 or len({p["objectName"] for p in parts})!=len(parts):
         raise RuntimeError("Unexpected visual mesh list")
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active=root
@@ -290,7 +350,7 @@ def main():
         apply_unit_scale=True,bake_anim=False,add_leaf_bones=False)
     if not (out/"SR71_Exterior.fbx").is_file() or (out/"SR71_Exterior.fbx").stat().st_size==0:
         raise RuntimeError("FBX missing or empty")
-    (out/"manifest.json").write_text(json.dumps({"schema":1,"aircraftId":"sr71.visual.refinement.v2",
+    (out/"manifest.json").write_text(json.dumps({"schema":1,"aircraftId":"sr71.visual.refinement.v3",
         "units":"meters","lengthMeters":32.73,"spanMeters":16.94,"meshCount":len(parts),
         "accuracy":"Photo-inspired visual estimates only; no functional internals",
         "references":["https://www.nasa.gov/gallery/sr-71-blackbird/",
