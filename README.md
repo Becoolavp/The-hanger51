@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193A — first aircraft-specific exterior workshop (local generation pending)
+
+Start with SR-71 Blackbird visual-only exterior blockout. Added Blender script and isolated Unity workshop using existing Blender path, black material library and first-person controller. Menu **Hanger 51 > Aircraft Development > Step 193 > SR-71 Exterior Workshop**, then **Generate, Import & Launch Walkaround**. 13 separate external mesh objects; overall 32.73 m length and 16.94 m span targets from public Smithsonian dimensions. All other geometry is artistic approximation, no technical handbook verified in this pass. No landing gear, cockpit internals, systems, exact contours or flight model. Generated artifacts confined to SR71Exterior and Library/H51Blender run folder. Separate visual manifest is not a maintenance manifest yet. Existing scenes/P-51 unchanged. See [SR-71 Exterior Workshop](Tools/Blender/SR71Exterior.md). Local Blender/Unity generation and inspection pending.
+
+
 ### Step 192 final requested refinement — automatic inventory stow (2026-12-11)
 
 Developer approves staged bolts and permanent seat behavior and requests removal to transfer directly to inventory. The scoped Step 192 cap now checks free capacity, animates removal, then stores the original serial-linked token without a second pickup or auto-equipping. If capacity changes during motion the loose cap remains recoverable. Equip through I to carry/install; original state and hardware behavior unchanged. Developer explicitly elects to skip further hands-on testing for now; automated/local validation not claimed. Proceed to Step 193 aircraft visual modeling, with isolated generated assets and no existing world changes.
