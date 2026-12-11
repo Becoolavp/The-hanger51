@@ -6,7 +6,14 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
-### Step 190 visual follow-up — Visible service hardware (local validation pending)
+### Step 190 visual acceptance and production maintenance geometry requirements (2026-12-10)
+
+Developer approves the revised visible hardware demonstration. Detailed validation logs are not supplied; do not infer every test passed. The simplified test is acceptable, but future modeled serviceable assemblies must have actual matching attachment geometry: visible bolt/screw holes, seats or threaded recesses as appropriate, connector receptacles and mating faces, and sensible exposed geometry after removal. Fasteners must not appear to float, pass through solid parts or leave a featureless surface where an attachment belongs.
+
+For screw/bolt removal, use authored local extraction axes and staged motion: loosen/rotate where appropriate, withdraw straight along the fastener axis until clear, then move laterally to the hand, tray or designated removed pose. Reinstallation reverses the route: approach, align, insert along the axis, then secure. Plugs should disconnect along their own mating direction after applicable retention releases. Preserve aircraft-specific exceptions, captive fasteners and unique mechanisms; no universal animation imposed. Define/validate seated pose, extraction axis, clearance waypoint and removed pose in the component authoring pipeline. Verify visually from first person that the attachment location remains visible, hardware clears surrounding geometry, and animations track the authoritative component state. These are future production acceptance criteria, not claims that the current fixture implements them. Next planned implementation is Step 191 first-person interactions; no gameplay or scene changes in this documentation commit.
+
+
+### Step 190 visual follow-up — Visible service hardware (developer visually approved; detailed validation pending)
 
 Developer screenshot showed Step 190 state changing (90% condition, 4 hours) but no visible fasteners. The original service points were empty transforms. Added simplified visible bolt/connector meshes with separate attached/released poses and animations following the existing authoritative state. Corrected offset frame to Unity scene axes at import to avoid the FBX root's axis conversion; the cap should lift vertically. New separate ManifestTestVisual.unity test scene frames the cap with fill lighting; old test scene is not overwritten. Relaunch via **Step 190 > Launch Manifest Test World**, release both bolts and connector separately, remove/reinstall cap and validate. These are diagnostic meshes, not first-person physical tools or inventory parts yet. No production scenes or legacy aircraft modified. Local compile/run pending.
 
