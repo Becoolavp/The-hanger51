@@ -12,6 +12,7 @@ namespace Hanger51.AircraftFramework
         private MaterialPropertyBlock[] originals;
         public H51ManifestFixture Fixture => fixture;
         public int MountIndex => mountIndex;
+        public string PointId => pointId;
         public string Label => fixture.ActionLabel(mountIndex, pointId);
         public bool Allowed(out string reason) => fixture.CanAct(mountIndex, pointId, out reason);
         public bool Act(out string reason) => fixture.Act(mountIndex, pointId, out reason);

@@ -12,8 +12,14 @@ namespace Hanger51.Inventory
         [SerializeField, Min(0.2f)] private float pickupScale = 0.55f;
         [SerializeField, Min(0.5f)] private float groundSearchDistance = 3f;
 
+        // Optional scoped adapter: when present it owns the drop transaction.
+        // Existing game scenes do not assign this delegate and keep their original path.
+        public delegate bool DropOverride(int slotIndex, out string resultMessage);
+        public DropOverride OverrideDrop { get; set; }
+
         public bool TryDropOne(int slotIndex, out string resultMessage)
         {
+            if (OverrideDrop != null) return OverrideDrop(slotIndex, out resultMessage);
             resultMessage = "Nothing selected to drop.";
 
             if (inventory == null)

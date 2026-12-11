@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 192 — Original-component inventory round trip (local validation pending)
+
+Added **Hanger 51 > Aircraft Development > Step 192 > Launch Inventory Maintenance Test** and setup validation. The isolated scene reuses actual PlayerInventory, existing InventoryUI/equip/drop controls, and the existing first-person controller. Original fixture cap uses a non-stackable runtime token linked to the authoritative Step 188 serial, wear, hours and damage. Remove, hold E again to pick up/auto-equip, I to stow/equip/drop, recover the same mesh, then hold E on the housing with the cap equipped to reinstall. Demo wrench required for bolts; fictional system output follows readiness and condition. Optional drop override only assigned in the test; legacy inventory paths and condition types preserved. This is a single-fixture bridge, not global inventory persistence or cross-aircraft transfer. No existing scene files changed. See [Step 192 guide](Tools/Blender/InventoryService.md). Local compilation/play pending.
+
 ### Step 191 initial gameplay acceptance (2026-12-10)
 
 Developer reports the first-person test looks good and approves the result. This is positive user feedback, not a recorded pass of every interaction or automated check. Keep the existing first-person control conventions, staged extraction, visible feedback, component identity and scene isolation. Next planned pass is Step 192: inspect and integrate existing inventory/tool handling, physical component pickup/carry/drop and installation targeting, then demonstrate a fictional functional system reacting to component state. Do not migrate the P-51 or alter Assets/sofar.unity before isolated tests pass. Production holes/receptacles and aircraft-specific service procedures remain requirements. This is a documentation-only checkpoint.

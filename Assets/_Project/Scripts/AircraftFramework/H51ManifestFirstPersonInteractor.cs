@@ -1,5 +1,6 @@
 using System;
 using Hanger51.Player;
+using Hanger51.Inventory;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,7 +13,17 @@ namespace Hanger51.AircraftFramework
         [SerializeField] private FirstPersonController controller;
         [SerializeField] private H51ManifestFixture fixture;
         [SerializeField] private float distance = 2.6f, holdSeconds = .65f;
+        [SerializeField] private H51ManifestInventoryBridge inventoryBridge;
+        [SerializeField] private InventoryUI inventoryUI;
         private H51ManifestServiceTarget current;
+        public void ConfigureInventory(H51ManifestInventoryBridge bridge, InventoryUI ui)
+        { inventoryBridge = bridge; inventoryUI = ui; }
+        private bool Allowed(H51ManifestServiceTarget t, out string reason) =>
+            inventoryBridge != null ? inventoryBridge.CanAct(t,out reason) : t.Allowed(out reason);
+        private string Label(H51ManifestServiceTarget t) =>
+            inventoryBridge != null ? inventoryBridge.Label(t) : t.Label;
+        private bool Perform(H51ManifestServiceTarget t,out string reason) =>
+            inventoryBridge != null ? inventoryBridge.Act(t,out reason) : t.Act(out reason);
         private float held;
         private bool consumed;
         private string feedback = "";
@@ -47,7 +58,7 @@ namespace Hanger51.AircraftFramework
         {
             var keyboard = Keyboard.current;
             if (keyboard == null || controller == null || controller.PlayerCamera == null ||
-                Cursor.lockState != CursorLockMode.Locked || fixture == null || !fixture.Ready)
+                Cursor.lockState != CursorLockMode.Locked || (inventoryUI != null && inventoryUI.IsOpen) || fixture == null || !fixture.Ready)
             { Clear(); consumed = true; return; }
             if (!keyboard.eKey.isPressed) { consumed = false; held = 0; }
             var next = FindTarget(controller.PlayerCamera);
@@ -59,10 +70,12 @@ namespace Hanger51.AircraftFramework
                 if (keyboard.eKey.isPressed && !keyboard.eKey.wasPressedThisFrame) consumed = true;
             }
             if (current == null) return;
-            bool allowed = current.Allowed(out string reason);
+            bool allowed = Allowed(current,out string reason);
             current.Highlight(true,allowed);
-            if (keyboard.hKey.wasPressedThisFrame)
+            if (keyboard.hKey.wasPressedThisFrame && (inventoryBridge == null || fixture.Installed(current.MountIndex)))
             { fixture.DemoWear(current.MountIndex); feedback = "Diagnostic wear applied."; feedbackUntil = Time.unscaledTime + 2; }
+            if (inventoryBridge != null && keyboard.jKey.wasPressedThisFrame && fixture.Installed(current.MountIndex))
+            { fixture.DemoSealDamage(current.MountIndex); feedback = "Diagnostic seal damage applied."; feedbackUntil = Time.unscaledTime + 2; }
             if (!keyboard.eKey.isPressed || consumed) return;
             if (!allowed)
             {
@@ -71,7 +84,7 @@ namespace Hanger51.AircraftFramework
             }
             held += Time.deltaTime;
             if (held < holdSeconds) return;
-            bool ok = current.Act(out reason);
+            bool ok = Perform(current,out reason);
             feedback = ok ? "Service action started." : reason;
             feedbackUntil = Time.unscaledTime + 2.5f;
             held = 0; consumed = true;
@@ -80,20 +93,23 @@ namespace Hanger51.AircraftFramework
         // Display-only IMGUI: keyboard/mouse input is exclusively Input System.
         private void OnGUI()
         {
-            if (fixture == null) return;
+            if (fixture == null || (inventoryUI != null && inventoryUI.IsOpen)) return;
             var center = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter,
                 fontSize = 15, wordWrap = true, normal = { textColor = Color.white } };
-            GUI.Box(new Rect(Screen.width/2f-290,12,580,52),
-                "STEP 191 — First-person component test\nWASD / Mouse | Hold E: service | C: crouch | Esc: release mouse");
-            GUI.Label(new Rect(Screen.width/2f-12,Screen.height/2f-14,24,28), "+",center);
+            GUI.Box(new Rect(Screen.width/2f-330,12,660,68),
+                inventoryBridge == null ?
+                "STEP 191 — First-person component test\nWASD / Mouse | Hold E: service | C: crouch | Esc: release mouse" :
+                "STEP 192 — Inventory and component service\nWASD / Mouse | Hold E: service | I: inventory | C: crouch\n" + inventoryBridge.Hud);
+            if (inventoryUI == null)
+                GUI.Label(new Rect(Screen.width/2f-12,Screen.height/2f-14,24,28), "+",center);
             if (current != null && Cursor.lockState == CursorLockMode.Locked)
             {
-                bool allowed = current.Allowed(out string reason);
-                string label = allowed ? "Hold E — " + current.Label : current.Label + " — " + reason;
+                bool allowed = Allowed(current,out string reason);
+                string label = allowed ? "Hold E — " + Label(current) : Label(current) + " — " + reason;
                 var rect = new Rect(Screen.width/2f-275,Screen.height/2f+35,550,80);
                 GUI.Box(rect, "");
                 GUI.Label(rect,label + "\n" + fixture.Status(current.MountIndex) +
-                    "\nH: apply diagnostic wear",center);
+                    (inventoryBridge == null ? "\nH: apply diagnostic wear" : "\nH: wear | J: seal damage (installed test part)"),center);
                 if (held > 0)
                 {
                     GUI.Box(new Rect(Screen.width/2f-100,rect.yMax+4,200,8),"");

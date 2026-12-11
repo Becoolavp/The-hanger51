@@ -28,6 +28,29 @@ namespace Hanger51.AircraftFramework
         private string message = "Ready";
         private readonly Dictionary<H51ManifestPointBinding,float> travel =
             new Dictionary<H51ManifestPointBinding,float>();
+        // Optional presentation/ownership adapter, installed only by the Step 192 test.
+        public Func<int,bool> ExternalPose { get; set; }
+        public Func<int,bool> ExternalInstallAllowed { get; set; }
+        public H51PartState ReadOriginalPart(int index) =>
+            Ready && index >= 0 && index < serials.Length ? assembly.ReadPart(serials[index]) : null;
+        public string ToolFor(int index, string id)
+        {
+            if (!Ready || string.IsNullOrEmpty(id)) return "";
+            var m = manifest.mounts[index];
+            return m.fasteners.Concat(m.connectors).FirstOrDefault(p => p.id == id)?.tool ?? "";
+        }
+        // Fictional bench load, not a real aircraft system or engineering law.
+        public float DemoOutput(int index)
+        {
+            if (!Ready || !assembly.IsMountReady(bindings[index].id)) return 0;
+            var part = ReadOriginalPart(index);
+            float damage = part.damage.FirstOrDefault(d => d.id == "seal")?.severity ?? 0;
+            return part.health * (1f - damage);
+        }
+        public void DemoSealDamage(int index)
+        {
+            if (Ready) Report(assembly.TrySetDamage(serials[index], "seal", .3f, out var r), r);
+        }
         public string Message => message;
         public bool Ready => assembly != null;
         public bool Installed(int index) => Ready && assembly.ReadOccupant(bindings[index].id) == serials[index];
@@ -58,7 +81,7 @@ namespace Hanger51.AircraftFramework
             if (!Ready) return true;
             var b = bindings[index];
             var goal = Installed(index) ? b.installedPose : b.removedPose;
-            if (Vector3.Distance(b.visual.position, goal.position) > .005f) return true;
+            if (!(ExternalPose?.Invoke(index) ?? false) && Vector3.Distance(b.visual.position, goal.position) > .005f) return true;
             foreach (var p in b.points)
                 if (travel.TryGetValue(p, out float t) &&
                     Mathf.Abs(t - (PointAttached(index,p.id) ? 0f : 1f)) > .001f) return true;
@@ -71,6 +94,8 @@ namespace Hanger51.AircraftFramework
             if (Busy(index)) { reason = "Wait for the current animation."; return false; }
             if (string.IsNullOrEmpty(pointId))
             {
+                if (!Installed(index) && ExternalInstallAllowed != null && !ExternalInstallAllowed(index))
+                { reason = "Equip the original part and use its mounting location."; return false; }
                 var s = assembly.ReadMount(bindings[index].id);
                 if (Installed(index) && (s.secured.Count > 0 || s.connected.Count > 0))
                 { reason = "Release both retainers and disconnect first."; return false; }
@@ -150,10 +175,13 @@ namespace Hanger51.AircraftFramework
             {
                 var b = bindings[i];
                 var target = assembly.ReadOccupant(b.id) == serials[i] ? b.installedPose : b.removedPose;
-                b.visual.position = immediate ? target.position :
-                    Vector3.MoveTowards(b.visual.position, target.position, Time.deltaTime * .7f);
-                b.visual.rotation = immediate ? target.rotation :
-                    Quaternion.RotateTowards(b.visual.rotation, target.rotation, Time.deltaTime * 180f);
+                if (!(ExternalPose?.Invoke(i) ?? false))
+                {
+                    b.visual.position = immediate ? target.position :
+                        Vector3.MoveTowards(b.visual.position, target.position, Time.deltaTime * .7f);
+                    b.visual.rotation = immediate ? target.rotation :
+                        Quaternion.RotateTowards(b.visual.rotation, target.rotation, Time.deltaTime * 180f);
+                }
                 var state = assembly.ReadMount(b.id);
                 foreach (var point in b.points)
                 {
