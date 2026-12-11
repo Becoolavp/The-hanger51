@@ -6,11 +6,16 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 189 visual acceptance update (2026-12-10)
+
+Developer launched the material showcase and provided a screenshot of the seven material samples in Play mode; all seven are visible, metals show different specular appearances, painted/rubber surfaces differ, and glass appears translucent. Developer approves the visual result. Labels overlap at the shown Game view aspect ratio (presentation issue only). Automated seven-material validation, repeated generation and return-to-previous-world checks have not been explicitly reported. Next planned pass is Step 190: manifest-driven aircraft-specific component definitions, stable mount/service-point identifiers and automatic prefab configuration; keep first-person testing and protection of `Assets/sofar.unity` as requirements. No production scene or material changes in this documentation update.
+
+
 ### Current world recovery confirmed (2026-12-10)
 
-Developer reopened `Assets/sofar.unity` and reports the current world appears to work. The older `FirstPersonMovementTest` scene was opened by mistake; it is not the current world. Git blob hashes for `Assets/sofar.unity`, `Assets/sofar_Rebuilt.unity`, and `Assets/_Project/Scenes/FirstPersonMovementTest.unity` were identical before Step 187 and after Step 189. No rollback was necessary. Future instructions should identify `Assets/sofar.unity` as the working scene unless the developer explicitly changes it. Save the working scene before launching isolated tests and return to the captured saved scene setup. Step 189 material validation remains pending; do not advance on the assumption it passed.
+Developer reopened `Assets/sofar.unity` and reports the current world appears to work. The older `FirstPersonMovementTest` scene was opened by mistake; it is not the current world. Git blob hashes for `Assets/sofar.unity`, `Assets/sofar_Rebuilt.unity`, and `Assets/_Project/Scenes/FirstPersonMovementTest.unity` were identical before Step 187 and after Step 189. No rollback was necessary. Future instructions should identify `Assets/sofar.unity` as the working scene unless the developer explicitly changes it. Save the working scene before launching isolated tests and return to the captured saved scene setup. Step 189 visual test was subsequently approved; automated validation remains unconfirmed.
 
-### Step 189 — Material foundation and safe test-world return (local validation pending)
+### Step 189 — Material foundation and safe test-world return (visual test approved; remaining checks pending)
 
 Added **Hanger 51 > Aircraft Development > Return to Previous World** and integrated saved-scene setup capture into Step 188 launch. The earlier screenshot showed `sofar`; repository confirms `Assets/sofar.unity` exists alongside `Assets/sofar_Rebuilt.unity` and the original development scene. For a test launched before this update, manually reopen the correct saved scene; no prior scene history can be reconstructed reliably. Added **Step 189 > Launch Material Test World**, **Build Material Library**, and **Validate Material Library**: seven independent URP material assets, procedural albedo grain, transparent glass approximation and a separate static showcase scene. Generated assets are isolated and existing material edits are preserved. First-person testing remains required for serviceable components when runtime adapters are developed. No existing scene or aircraft files modified. See [Step 189 guide](Tools/Blender/MaterialPipeline.md). Local compile and visual validation pending.
 
