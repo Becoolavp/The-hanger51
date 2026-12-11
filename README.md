@@ -6,6 +6,8 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+C4 follow-up: visible game-art hinge followers track actual door edge vertices through the preview; local animation and appearance remain unverified.
+
 ### Step 193C4 — game-only gear animation and sampled clearance preview (local test pending)
 
 C3 screenshot review approved overall visual progress, with remaining nose door gap. C4 exports closed matching door skin patches with six hidden artistic pivot markers (172 imported mesh groups), creates isolated visual gear groups, F7 reversible artistic cycle, F8 sampled tire-envelope/skin-crossing report and F9 independent door closure preview. No wheels hidden to fake clearance, no actual retraction or operational aircraft geometry, no fit certification; shallow wells may report REVIEW. Same Step 193 landing gear workshop, new C4 scene/folder. C3 and production worlds preserved. README and guide updated. Local execution and visual approval pending.

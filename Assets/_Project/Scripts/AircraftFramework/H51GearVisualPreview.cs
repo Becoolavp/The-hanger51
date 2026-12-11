@@ -10,6 +10,20 @@ namespace Hanger51.AircraftFramework
     // actuation, operating logic, mechanical geometry or a fit certification.
     public sealed class H51GearVisualPreview : MonoBehaviour
     {
+        [Serializable] public sealed class VisualLink
+        {
+            public Transform door,visual;
+            public Vector3 edgeLocal,fixedAnchor;
+            public void UpdatePose()
+            {
+                Vector3 edge=door.TransformPoint(edgeLocal);
+                Vector3 delta=edge-fixedAnchor;
+                visual.position=(edge+fixedAnchor)*.5f;
+                if(delta.sqrMagnitude>.000001f)
+                    visual.rotation=Quaternion.FromToRotation(Vector3.up,delta);
+                visual.localScale=new Vector3(.07f,Mathf.Max(.006f,delta.magnitude*.5f),.07f);
+            }
+        }
         [Serializable] public sealed class Assembly
         {
             public string label;
@@ -22,12 +36,13 @@ namespace Hanger51.AircraftFramework
             public float[] openAngles;
             public Quaternion gearDown;
             public Quaternion[] doorClosed;
+            public VisualLink[] links;
         }
         [SerializeField] private Assembly[] groups;
         [SerializeField] private MeshCollider[] shell;
         private float progress,target;
         private bool doorOnly;
-        private string report="F8 runs sampled visual fit checks.";
+        private string report="F8 checks sampled tire fit; not complete clearance validation.";
         public void Configure(Assembly[] value,MeshCollider[] skins)
         {
             groups=value;shell=skins;
@@ -54,6 +69,7 @@ namespace Hanger51.AircraftFramework
                 for(int i=0;i<a.doors.Length;i++)
                     a.doors[i].rotation=a.doorClosed[i]*
                         Quaternion.AngleAxis(a.openAngles[i]*(1-close),Vector3.forward);
+                if(a.links!=null)foreach(var link in a.links)link.UpdatePose();
             }
         }
         private void Update()

@@ -557,6 +557,7 @@ namespace Hanger51.EditorTools
                     if(a.tires.Length!=(label=="N"?2:3))throw new InvalidOperationException("Incorrect preview wheel grouping.");
                     a.bay=FindPart(model,label=="N"?"SR71_Service_Cavity_NoseBay":"SR71_Gear_Bay_"+label).GetComponent<Renderer>();
                     a.doors=new Transform[2];a.openAngles=new float[2];
+                    var links=new System.Collections.Generic.List<H51GearVisualPreview.VisualLink>();
                     for(int i=0;i<2;i++)
                     {
                         string tag=i==0?"A":"B";
@@ -564,14 +565,37 @@ namespace Hanger51.EditorTools
                         var marker=FindPart(model,"SR71_Gear_PreviewPivot_"+label+"_"+tag);
                         var pivot=new GameObject("Visual door axis "+label+" "+tag).transform;
                         pivot.SetParent(previewRig.transform,true);
-                        pivot.position=marker.GetComponent<Renderer>().bounds.center;
+                        pivot.position=marker.TransformPoint(marker.GetComponent<MeshFilter>().sharedMesh.bounds.center);
                         pivot.rotation=Quaternion.LookRotation(direction,Vector3.up);
                         var center=door.GetComponent<Renderer>().bounds.center;
                         float sign=Vector3.Cross(direction,center-pivot.position).y<0?1:-1;
                         a.doors[i]=pivot;
                         a.openAngles[i]=sign*82f;
                         door.SetParent(pivot,true);
+                        if(door.parent!=pivot)throw new InvalidOperationException("Preview door parent mismatch.");
+                        // Decorative followers connect actual door edge vertices
+                        // to the fixed visual axis throughout the game preview.
+                        var verts=door.GetComponent<MeshFilter>().sharedMesh.vertices
+                            .Select(q=>door.TransformPoint(q)).ToArray();
+                        float lo=verts.Min(q=>Vector3.Dot(q-pivot.position,direction));
+                        float hi=verts.Max(q=>Vector3.Dot(q-pivot.position,direction));
+                        foreach(float t in new[]{.16f,.50f,.84f})
+                        {
+                            float station=Mathf.Lerp(lo,hi,t);
+                            Vector3 anchor=pivot.position+direction*station;
+                            Vector3 edge=verts.OrderBy(q=>(q-anchor).sqrMagnitude).First();
+                            var link=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                            link.name="Decorative moving door link "+label+" "+tag;
+                            link.transform.SetParent(previewRig.transform,true);
+                            link.GetComponent<Renderer>().sharedMaterial=Surface("SR71C4_HingeLink",
+                                new Color(.22f,.24f,.26f),.45f,.40f,0);
+                            DestroyImmediate(link.GetComponent<Collider>());
+                            links.Add(new H51GearVisualPreview.VisualLink{
+                                door=door,edgeLocal=door.InverseTransformPoint(edge),
+                                fixedAnchor=anchor,visual=link.transform});
+                        }
                     }
+                    a.links=links.ToArray();
                     assemblies.Add(a);
                 }
                 var shell=new[]{"SR71_Fuselage","SR71_Wing_L","SR71_Wing_R","SR71_Nacelle_L","SR71_Nacelle_R"}
