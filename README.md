@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C3 — connected visual details and portable inspection stairs (local test pending)
+
+C2 screenshot review: panel motion/cavities improved, gear door side gaps and dangling line reported. C3 adds decorative hinge links, six visual main-wheel brake disc/cover pairs and connected-looking line endpoints, actual mesh-derived access hinge axis with visible knuckles, and portable first-person inspection stairs (near rear handle, hold F + arrows; release and walk up). 166 named aircraft meshes; C2 cutout volume and external shell preserved. No actual retraction clearance, functional brakes/hydraulics, or inventory servicing claimed. Same **Step 193 > SR-71 Landing Gear and Access Workshop > Generate, Import & Launch Walkaround** menu now targets new C3 folder/scene. Prior versions and production scenes preserved. Local generator, Unity compile, interaction and clearance testing pending. See [ground display guide](Tools/Blender/SR71GroundDisplay.md).
+
+
 Step 193C2 follow-up: corrected open wing face winding, added nonempty opening/door face coverage checks. Local execution and actual folded-wheel clearance remain unverified.
 
 ### Step 193C2 — actual visual well cutouts and panel motion repair (local test pending)
