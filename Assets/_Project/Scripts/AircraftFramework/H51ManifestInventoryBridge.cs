@@ -19,7 +19,9 @@ namespace Hanger51.AircraftFramework
         [SerializeField] private InventoryItemDropper dropper;
         [SerializeField] private Transform wrenchView;
         private InventoryItemDefinition partItem, wrench;
-        private bool externalPose, authorizeInstall;
+        private bool externalPose, authorizeInstall, pendingAutoStore;
+        private string transferMessage="";
+        private float transferMessageUntil;
         private Collider[] capColliders;
         private Vector3 capSize;
         private readonly Dictionary<H51ManifestPointBinding,GameObject> boltSeats =
@@ -32,7 +34,9 @@ namespace Hanger51.AircraftFramework
         public string Hud => !fixture.Ready ? "Fixture unavailable" :
             "Load output " + fixture.DemoOutput(0).ToString("F0") + "% | Equipped: " +
             (inventory.EquippedItem == null ? "None" : inventory.EquippedItem.DisplayName) +
-            (fixture.Installed(0) ? " | Bolts released: " : " | Bolts stored: ") + ReleasedBoltCount();
+            (fixture.Installed(0) ? " | Bolts released: " : " | Bolts stored: ") + ReleasedBoltCount() +
+            (pendingAutoStore ? " | Removing cap..." :
+                Time.unscaledTime<transferMessageUntil ? " | "+transferMessage : "");
         private int ReleasedBoltCount()
         {
             if (!fixture.Ready) return 0;
@@ -171,6 +175,14 @@ namespace Hanger51.AircraftFramework
             if(partItem==null || !fixture.Ready)return;
             if(wrenchView!=null)wrenchView.gameObject.SetActive(WrenchEquipped);
             UpdateBoltPresentation();
+            if(pendingAutoStore && !fixture.Busy(0) &&
+                Quaternion.Angle(Cap.rotation,fixture.Bindings[0].removedPose.rotation)<=1f)
+            {
+                pendingAutoStore=false;
+                bool stored=StoreOriginal(false,out var reason);
+                transferMessage=stored ? "Cap stored in inventory (I)" : reason;
+                transferMessageUntil=Time.unscaledTime+4f;
+            }
             if(!externalPose)return;
             if(HasPart)
             {
@@ -189,7 +201,8 @@ namespace Hanger51.AircraftFramework
             if(t.PointId==MountTarget)return "Install carried cap";
             if(fixture.IsFastener(0,t.PointId))
                 return (fixture.PointAttached(0,t.PointId) ? "Remove bolt " : "Install bolt ") + t.PointId;
-            if(string.IsNullOrEmpty(t.PointId) && !fixture.Installed(0))return "Pick up cap to inventory";
+            if(string.IsNullOrEmpty(t.PointId))return fixture.Installed(0) ?
+                "Remove cap to inventory" : "Pick up cap to inventory";
             return t.Label;
         }
         private static bool Deny(string why,out string reason){reason=why;return false;}
@@ -197,6 +210,14 @@ namespace Hanger51.AircraftFramework
         {
             reason=null;
             if(!enabled || partItem==null || t.MountIndex!=0)return Deny("Fixture not ready.",out reason);
+            if(pendingAutoStore)return Deny("Wait for removal to finish.",out reason);
+            if(string.IsNullOrEmpty(t.PointId) && fixture.Installed(0))
+            {
+                if(!t.Allowed(out reason))return false;
+                if(inventory.CountItem(partItem)!=0)return Deny("Part ownership invalid.",out reason);
+                if(!HasFreeSlot())return Deny("Inventory full; free a slot before removal.",out reason);
+                return true;
+            }
             if(t.PointId==MountTarget)
             {
                 if(fixture.Installed(0))return Deny("Mount is occupied.",out reason);
@@ -222,8 +243,13 @@ namespace Hanger51.AircraftFramework
         {
             if(!CanAct(t,out reason))return false;
             if(t.PointId==MountTarget)return Install(out reason);
-            if(string.IsNullOrEmpty(t.PointId) && !fixture.Installed(0))
-                return Pickup(out reason);
+            if(string.IsNullOrEmpty(t.PointId))
+            {
+                if(!fixture.Installed(0))return StoreOriginal(true,out reason);
+                if(!t.Act(out reason))return false;
+                pendingAutoStore=true;
+                return true;
+            }
             return t.Act(out reason);
         }
         private int FindPartSlot()
@@ -232,7 +258,13 @@ namespace Hanger51.AircraftFramework
                 if(inventory.GetSlot(i).Item==partItem)return i;
             return -1;
         }
-        private bool Pickup(out string reason)
+        private bool HasFreeSlot()
+        {
+            for(int i=0;i<inventory.SlotCount;i++)
+                if(inventory.GetSlot(i).IsEmpty)return true;
+            return false;
+        }
+        private bool StoreOriginal(bool autoEquip,out string reason)
         {
             reason=null;
             var original=fixture.ReadOriginalPart(0);
@@ -243,7 +275,9 @@ namespace Hanger51.AircraftFramework
             externalPose=true;
             SetColliders(false);
             int slot=FindPartSlot();
-            if(slot>=0 && inventory.EquippedItem!=partItem)inventory.ToggleEquipSlot(slot);
+            if(autoEquip && slot>=0 && inventory.EquippedItem!=partItem)inventory.ToggleEquipSlot(slot);
+            // Automatic removal stows the original cap; the player explicitly equips it via I.
+            if(!autoEquip)Cap.gameObject.SetActive(false);
             return true;
         }
         private bool Install(out string reason)

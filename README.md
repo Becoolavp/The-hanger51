@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 192 final requested refinement — automatic inventory stow (2026-12-11)
+
+Developer approves staged bolts and permanent seat behavior and requests removal to transfer directly to inventory. The scoped Step 192 cap now checks free capacity, animates removal, then stores the original serial-linked token without a second pickup or auto-equipping. If capacity changes during motion the loose cap remains recoverable. Equip through I to carry/install; original state and hardware behavior unchanged. Developer explicitly elects to skip further hands-on testing for now; automated/local validation not claimed. Proceed to Step 193 aircraft visual modeling, with isolated generated assets and no existing world changes.
+
+
 ### Step 192 follow-up — permanent bolt seats and staged hardware (2026-12-11)
 
 Developer confirmed previous refinement looked better, then requested permanent attachment geometry and staged loose bolts. Step 192 now keeps bolt-seat visuals permanently attached to the cap, with only the interaction trigger conditional. Released bolts hover at their authored staging positions while the cap is seated; hide at cap removal, remain hidden while cap is off or returning, then reappear when seated for reinstallation. This supersedes the earlier immediate hide-on-release behavior. The same bolt objects and authoritative state are preserved; no duplication or condition reset. Test-only dark discs still approximate actual holes, and production geometry requirements remain. Connectors unchanged. Relaunch Step 192 after pull; no existing scenes modified. Local compilation and visual testing pending.
