@@ -128,18 +128,18 @@ namespace Hanger51.EditorTools
                 ValidateActive();
                 EditorApplication.isPlaying=true;
             }
-            catch(Exception e){Debug.LogError("H51 Step 191 launch: "+e);}
+            catch(Exception e){Debug.LogError("H51 Step 192 launch: "+e);}
         }
 
         [MenuItem(Menu + "Validate Inventory Maintenance Setup")]
         public static void Validate()
         {
-            try{ValidateActive();}catch(Exception e){Debug.LogError("H51 Step 191 FAIL: "+e.Message);}
+            try{ValidateActive();}catch(Exception e){Debug.LogError("H51 Step 192 FAIL: "+e.Message);}
         }
         private static void ValidateActive()
         {
             var scene=SceneManager.GetActiveScene();
-            Require(scene.path==ScenePath,"Open the Step 191 test scene first.");
+            Require(scene.path==ScenePath,"Open the Step 192 test scene first.");
             var fixtures=UnityEngine.Object.FindObjectsByType<H51ManifestFixture>(FindObjectsSortMode.None)
                 .Where(x=>x.gameObject.scene==scene).ToArray();
             var players=UnityEngine.Object.FindObjectsByType<H51ManifestFirstPersonInteractor>(FindObjectsSortMode.None)
@@ -159,7 +159,44 @@ namespace Hanger51.EditorTools
                     Require(p.clearancePose!=null && p.hardware.GetComponent<H51ManifestServiceTarget>()!=null &&
                         p.hardware.GetComponent<SphereCollider>()!=null,"Missing clearance/target: "+p.id);
             }
-            Debug.Log("H51 Step 191 PASS: existing inventory, first-person controller, service targets and clearance poses. Live round-trip test required.");
+            ValidateRoundTrip(fixtures[0].ManifestJson);
+            Debug.Log("H51 Step 192 PASS: setup and inventory-token/condition round-trip checks. Live gameplay test required.");
+        }
+        // Data regression in a preview scene; does not modify the live fixture or player.
+        private static void ValidateRoundTrip(string json)
+        {
+            var m=H51AircraftManifest.Parse(json);
+            var a=m.CreateAssembly();
+            var mount=m.mounts[0];
+            var serial=a.AddNewPart(mount.initialPartId);
+            Require(a.TryInstall(serial,mount.id,out _),"Initial install failed.");
+            Require(a.TryRecordUsage(serial,4,10,out _) && a.TrySetDamage(serial,"seal",.3f,out _),"Wear setup failed.");
+            Require(a.TryRemove(mount.id,out _),"Remove failed.");
+            var preview=EditorSceneManager.NewPreviewScene();
+            InventoryItemDefinition item=null;
+            try
+            {
+                var obj=new GameObject("Inventory regression temporary");
+                SceneManager.MoveGameObjectToScene(obj,preview);
+                var inv=obj.AddComponent<PlayerInventory>();
+                item=ScriptableObject.CreateInstance<InventoryItemDefinition>();
+                item.name="ManifestRegressionToken";
+                item.Configure("h51.fixture.instance."+serial,"Test cap","Regression only",1,Color.gray,true,null,Vector3.one);
+                Require(inv.AddItem(item,1)==0 && inv.CountItem(item)==1,"Inventory add failed.");
+                Require(inv.TryRemoveFirstItem(item,out _) && inv.CountItem(item)==0,"Drop token failed.");
+                Require(inv.AddItem(item,1)==0 && inv.CountItem(item)==1,"Recovery failed.");
+                Require(inv.TryRemoveFirstItem(item,out _) && inv.CountItem(item)==0,"Install consumption failed.");
+                Require(a.TryInstall(serial,mount.id,out _),"Reinstall failed.");
+                var part=a.ReadPart(serial);
+                Require(part.serial==serial && part.health==90 && part.hours==4 &&
+                    Mathf.Abs(part.damage.First(x=>x.id=="seal").severity-.3f)<.0001f,
+                    "Identity or condition changed during token round trip.");
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(preview);
+                if(item!=null) UnityEngine.Object.DestroyImmediate(item);
+            }
         }
     }
 }

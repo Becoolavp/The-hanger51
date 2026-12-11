@@ -20,6 +20,7 @@ namespace Hanger51.AircraftFramework
         private InventoryItemDefinition partItem, wrench;
         private bool externalPose, authorizeInstall;
         private Collider[] capColliders;
+        private Vector3 capSize;
         private Transform Cap => fixture.Bindings[0].visual;
         private bool HasPart => partItem != null && inventory.CountItem(partItem) == 1;
         private bool Carrying => HasPart && inventory.EquippedItem == partItem;
@@ -37,6 +38,14 @@ namespace Hanger51.AircraftFramework
                 inventory == null || player == null || dropper == null)
             { Debug.LogError("H51 Step 192: invalid single-fixture setup."); enabled=false; return; }
             capColliders=Cap.GetComponentsInChildren<Collider>(true);
+            var renderers=Cap.GetComponentsInChildren<Renderer>();
+            if(renderers.Length>0)
+            {
+                var bounds=renderers[0].bounds;
+                foreach(var renderer in renderers)bounds.Encapsulate(renderer.bounds);
+                capSize=bounds.size;
+            }
+            else capSize=new Vector3(.46f,.06f,.46f);
             var state=fixture.ReadOriginalPart(0);
             partItem=ScriptableObject.CreateInstance<InventoryItemDefinition>();
             partItem.name="ManifestModuleInstance";
@@ -179,6 +188,13 @@ namespace Hanger51.AircraftFramework
                 support=hit;break;
             }
             if(support.collider==null)return Deny("No clear surface to place part.",out reason);
+            var half=Vector3.Max(capSize*.5f,Vector3.one*.01f);
+            var placeCenter=support.point+Vector3.up*(half.y+.025f);
+            foreach(var overlap in Physics.OverlapBox(placeCenter,half,Quaternion.identity,~0,QueryTriggerInteraction.Ignore))
+            {
+                if(overlap==support.collider || overlap.transform==Cap || overlap.transform.IsChildOf(Cap))continue;
+                return Deny("Placement obstructed. Face a clear floor or bench area.",out reason);
+            }
             if(!inventory.TryRemoveFirstItem(partItem,out _))return Deny("Could not remove inventory token.",out reason);
             externalPose=true;
             Cap.gameObject.SetActive(true);
