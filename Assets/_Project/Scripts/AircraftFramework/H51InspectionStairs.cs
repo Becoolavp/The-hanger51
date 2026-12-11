@@ -88,28 +88,34 @@ namespace Hanger51.AircraftFramework
                     wheel.GetComponent<Collider>().enabled=false;
                 }
             }
-            Bar("Push handle",new Vector3(-Width*.5f,.98f,-Run*.5f-.30f),
-                new Vector3(Width*.5f,.98f,-Run*.5f-.30f),.07f,frame);
-            // A front guard prevents walking straight off the raised deck;
-            // inspections can be performed while standing on it.
-            Bar("Front guard",new Vector3(-Width*.5f,DeckHeight+.94f,Run*.5f+DeckLength),
-                new Vector3(Width*.5f,DeckHeight+.94f,Run*.5f+DeckLength),.065f,frame);
+            // Side grips leave the stair entrance unobstructed. The front
+            // center is open to allow player transfer onto a nearby game mesh.
+            foreach(float side in new[]{-1f,1f})
+            {
+                float x=side*(Width*.5f+.045f);
+                Bar("Push grip",new Vector3(x,.98f,-Run*.5f),
+                    new Vector3(x,.98f,-Run*.5f-.30f),.07f,frame);
+                Bar("Deck end rail",new Vector3(x,DeckHeight+.94f,Run*.5f+DeckLength),
+                    new Vector3(side*.45f,DeckHeight+.94f,Run*.5f+DeckLength),.065f,frame);
+            }
             return stairs;
         }
 
-        public bool TryMove(Vector3 displacement)
+        public bool TryMove(Vector3 displacement,float yawDegrees=0)
         {
-            if(displacement.sqrMagnitude<.000001f)return true;
+            if(displacement.sqrMagnitude<.000001f&&Mathf.Abs(yawDegrees)<.001f)return true;
+            Quaternion nextRotation=Quaternion.AngleAxis(yawDegrees,Vector3.up)*transform.rotation;
+            Vector3 nextPosition=transform.position+displacement;
             // Conservative envelope: do not push through aircraft, people or
             // other objects. Ignore our own pieces and the floor below .08 m.
             Vector3 localCenter=new Vector3(0,(DeckHeight+1f+.08f)*.5f,DeckLength*.5f);
             Vector3 half=new Vector3(Width*.5f+.15f,(DeckHeight+1f-.08f)*.5f,
                 (Run+DeckLength)*.5f+.34f);
-            var hits=Physics.OverlapBox(transform.TransformPoint(localCenter)+displacement,
-                half,transform.rotation,~0,QueryTriggerInteraction.Ignore);
+            var hits=Physics.OverlapBox(nextPosition+nextRotation*localCenter,
+                half,nextRotation,~0,QueryTriggerInteraction.Ignore);
             foreach(var hit in hits)
                 if(hit!=null && !hit.transform.IsChildOf(transform))return false;
-            transform.position+=displacement;
+            transform.SetPositionAndRotation(nextPosition,nextRotation);
             Physics.SyncTransforms();
             return true;
         }

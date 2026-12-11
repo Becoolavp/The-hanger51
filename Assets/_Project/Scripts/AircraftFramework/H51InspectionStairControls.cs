@@ -23,14 +23,15 @@ namespace Hanger51.AircraftFramework
             float z=(k.upArrowKey.isPressed?1:0)-(k.downArrowKey.isPressed?1:0);
             Vector3 move=Vector3.ClampMagnitude(stairs.transform.right*x+stairs.transform.forward*z,1)
                 *1.1f*Time.deltaTime;
-            blocked=!stairs.TryMove(move);
+            float turn=((k.rKey.isPressed?1:0)-(k.qKey.isPressed?1:0))*40f*Time.deltaTime;
+            blocked=!stairs.TryMove(move,turn);
         }
         private void OnGUI()
         {
             if(!nearby)return;
             GUI.Box(new Rect(12,76,410,48),blocked?
                 "Inspection stairs: path blocked\nRelease F to park; move around the stairs":
-                "Inspection stairs: hold F + arrow keys to push\nRelease F to park; walk up with W/A/S/D");
+                "Hold F + arrows: push | F + Q/R: turn\nRelease F: park | W/A/S/D: walk up");
         }
     }
 }
