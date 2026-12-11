@@ -15,12 +15,12 @@ namespace Hanger51.EditorTools
     public sealed class H51SR71RefinedExteriorWindow : EditorWindow
     {
         private const string PrefKey = "Hanger51.Blender.Executable";
-        private const string Output = "Assets/_Project/GeneratedAircraft/SR71ExteriorDetail";
+        private const string Output = "Assets/_Project/GeneratedAircraft/SR71ExteriorPolished";
         private const string ModelPath = Output + "/SR71_Exterior.fbx";
         private const string PrefabPath = Output + "/SR71_Exterior.prefab";
-        private const string Script = "Tools/Blender/GenerateSR71RefinedExterior.py";
-        private static readonly string[] Parts = { "SR71_Fuselage", "SR71_Canopy_Front_Frame", "SR71_Canopy_Front_Glass", "SR71_Canopy_Rear_Frame", "SR71_Canopy_Rear_Glass", "SR71_Nose_Seams", "SR71_Nose_Trim", "SR71_Wing_L", "SR71_Elevon_Inner_L", "SR71_Elevon_Outer_L", "SR71_Nacelle_L", "SR71_Inlet_Lip_L", "SR71_Inlet_Cone_L", "SR71_Inlet_Shadow_L", "SR71_Exhaust_Rim_L", "SR71_Exhaust_Petals_L", "SR71_Exhaust_Shadow_L", "SR71_Fin_L", "SR71_Fin_Seam_L", "SR71_Wing_Seams_L", "SR71_Wing_Trim_L", "SR71_Nacelle_Seams_L", "SR71_Wing_R", "SR71_Elevon_Inner_R", "SR71_Elevon_Outer_R", "SR71_Nacelle_R", "SR71_Inlet_Lip_R", "SR71_Inlet_Cone_R", "SR71_Inlet_Shadow_R", "SR71_Exhaust_Rim_R", "SR71_Exhaust_Petals_R", "SR71_Exhaust_Shadow_R", "SR71_Fin_R", "SR71_Fin_Seam_R", "SR71_Wing_Seams_R", "SR71_Wing_Trim_R", "SR71_Nacelle_Seams_R", "SR71_Wing_Fairing_L", "SR71_Wing_Stencil_L", "SR71_Tip_Lens_L", "SR71_Exhaust_Recess_L", "SR71_Exhaust_Accent_L", "SR71_Exhaust_Band_L", "SR71_Wing_Fairing_R", "SR71_Wing_Stencil_R", "SR71_Tip_Lens_R", "SR71_Exhaust_Recess_R", "SR71_Exhaust_Accent_R", "SR71_Exhaust_Band_R" };
-        private const string ScenePath = Output + "/SR71DetailWalkaround.unity";
+        private const string Script = "Tools/Blender/GenerateSR71PolishedExterior.py";
+        private static readonly string[] Parts = { "SR71_Fuselage", "SR71_Canopy_Front_Frame", "SR71_Canopy_Front_Glass", "SR71_Canopy_Rear_Frame", "SR71_Canopy_Rear_Glass", "SR71_Nose_Seams", "SR71_Nose_Trim", "SR71_Wing_L", "SR71_Elevon_Inner_L", "SR71_Elevon_Outer_L", "SR71_Nacelle_L", "SR71_Inlet_Lip_L", "SR71_Inlet_Cone_L", "SR71_Inlet_Shadow_L", "SR71_Exhaust_Rim_L", "SR71_Exhaust_Petals_L", "SR71_Exhaust_Shadow_L", "SR71_Fin_L", "SR71_Fin_Seam_L", "SR71_Wing_Seams_L", "SR71_Wing_Trim_L", "SR71_Nacelle_Seams_L", "SR71_Wing_R", "SR71_Elevon_Inner_R", "SR71_Elevon_Outer_R", "SR71_Nacelle_R", "SR71_Inlet_Lip_R", "SR71_Inlet_Cone_R", "SR71_Inlet_Shadow_R", "SR71_Exhaust_Rim_R", "SR71_Exhaust_Petals_R", "SR71_Exhaust_Shadow_R", "SR71_Fin_R", "SR71_Fin_Seam_R", "SR71_Wing_Seams_R", "SR71_Wing_Trim_R", "SR71_Nacelle_Seams_R", "SR71_Wing_Fairing_L", "SR71_Wing_Stencil_L", "SR71_Tip_Lens_L", "SR71_Exhaust_Recess_L", "SR71_Exhaust_Accent_L", "SR71_Exhaust_Band_L", "SR71_Wing_Fairing_R", "SR71_Wing_Stencil_R", "SR71_Tip_Lens_R", "SR71_Exhaust_Recess_R", "SR71_Exhaust_Accent_R", "SR71_Exhaust_Band_R", "SR71_Body_Trim", "SR71_Body_Expansion", "SR71_Refuel_Panel", "SR71_Refuel_Trim", "SR71_Refuel_Stencil", "SR71_Rescue_Stencil_L", "SR71_Rescue_Stencil_R", "SR71_Rescue_Trim_L", "SR71_Rescue_Trim_R", "SR71_Wing_Warning_Stencil_L", "SR71_Wing_Expansion_L", "SR71_Wing_Red_Trim_L", "SR71_Exhaust_Decor_Rings_L", "SR71_Nacelle_Expansion_L", "SR71_Fin_Stencil_L", "SR71_Wing_Warning_Stencil_R", "SR71_Wing_Expansion_R", "SR71_Wing_Red_Trim_R", "SR71_Exhaust_Decor_Rings_R", "SR71_Nacelle_Expansion_R", "SR71_Fin_Stencil_R" };
+        private const string ScenePath = Output + "/SR71PolishedWalkaround.unity";
         private static bool launchAfterImport;
         private static readonly StringBuilder Log = new StringBuilder();
         private static Process process;
@@ -58,9 +58,9 @@ namespace Hanger51.EditorTools
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("Step 193B2 / SR-71 exterior detail", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Step 193B3 / SR-71 exterior polish", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Creates a photograph-inspired refined exterior, not engineering geometry. " +
-                "Only reserved SR71ExteriorDetail assets are regenerated. Earlier models and main world are preserved.",
+                "Only reserved SR71ExteriorPolished assets are regenerated. Earlier models and main world are preserved.",
                 MessageType.Info);
             using (new EditorGUI.DisabledScope(process != null))
             {
@@ -254,21 +254,25 @@ namespace Hanger51.EditorTools
                 PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 instance.name = "H51_SR71_Exterior";
                 // Versioned materials preserve the earlier inspection assets.
-                var skin=Surface("SR71B2_Skin",new Color(.042f,.047f,.054f),.09f,.31f,.045f);
-                var controls=Surface("SR71B2_Controls",new Color(.050f,.056f,.063f),.08f,.28f,.045f);
-                var canopy=Surface("SR71B2_Glazing",new Color(.035f,.059f,.078f),.23f,.72f,0);
-                var rim=Surface("SR71B2_Rim",new Color(.12f,.13f,.14f),.58f,.36f,.07f);
-                var heat=Surface("SR71B2_Heat",new Color(.105f,.085f,.069f),.53f,.29f,.11f);
-                var shadow=Surface("SR71B2_Shadow",new Color(.003f,.004f,.005f),0,0,0);
-                var seam=Surface("SR71B2_Seam",new Color(.026f,.029f,.033f),0,.23f,0);
-                var trim=Surface("SR71B2_RedTrim",new Color(.39f,.049f,.038f),0,.27f,0);
-                var stencil=Surface("SR71B2_Stencil",new Color(.55f,.57f,.58f),0,.24f,0);
-                var recess=Surface("SR71B2_Recess",new Color(.028f,.025f,.023f),.05f,.15f,.04f);
-                var accent=Surface("SR71B2_Accent",new Color(.17f,.133f,.101f),.45f,.34f,.08f);
-                var redLens=Surface("SR71B2_RedLens",new Color(.36f,.026f,.026f),.1f,.65f,0);
-                var greenLens=Surface("SR71B2_GreenLens",new Color(.025f,.23f,.10f),.1f,.65f,0);
+                var skin=Surface("SR71B3_Skin",new Color(.042f,.047f,.054f),.09f,.31f,.045f);
+                var controls=Surface("SR71B3_Controls",new Color(.050f,.056f,.063f),.08f,.28f,.045f);
+                var canopy=Surface("SR71B3_Glazing",new Color(.035f,.059f,.078f),.23f,.72f,0);
+                var rim=Surface("SR71B3_Rim",new Color(.12f,.13f,.14f),.58f,.36f,.07f);
+                var heat=Surface("SR71B3_Heat",new Color(.105f,.085f,.069f),.53f,.29f,.11f);
+                var shadow=Surface("SR71B3_Shadow",new Color(.003f,.004f,.005f),0,0,0);
+                var seam=Surface("SR71B3_Seam",new Color(.026f,.029f,.033f),0,.23f,0);
+                var trim=Surface("SR71B3_RedTrim",new Color(.54f,.061f,.044f),0,.25f,0);
+                var stencil=Surface("SR71B3_Stencil",new Color(.69f,.71f,.70f),0,.22f,0);
+                var recess=Surface("SR71B3_Recess",new Color(.028f,.025f,.023f),.05f,.15f,.04f);
+                var accent=Surface("SR71B3_Accent",new Color(.22f,.175f,.13f),.38f,.38f,.06f);
+                var redLens=Surface("SR71B3_RedLens",new Color(.36f,.026f,.026f),.1f,.65f,0);
+                var greenLens=Surface("SR71B3_GreenLens",new Color(.025f,.23f,.10f),.1f,.65f,0);
+                var hatch=Surface("SR71B3_Hatch",new Color(.062f,.068f,.075f),.08f,.27f,.025f);
+                var thermal=Surface("SR71B3_Thermal",new Color(.069f,.075f,.081f),.09f,.22f,0);
+                // Preserve a dark, matte false recess while leaving ornamental
+                // ring highlights readable from the rear inspection view.
                 // Thin visual surfaces may be seen from either side.
-                foreach(var mat in new[]{skin,controls,canopy,rim,heat,shadow,seam,trim,stencil,recess,accent,redLens,greenLens})
+                foreach(var mat in new[]{skin,controls,canopy,rim,heat,shadow,seam,trim,stencil,recess,accent,redLens,greenLens,hatch,thermal})
                     if(mat.HasProperty("_Cull"))
                     {
                         mat.SetFloat("_Cull",0);
@@ -291,7 +295,9 @@ namespace Hanger51.EditorTools
                         part.Contains("_Shadow")?shadow:part.Contains("_Seam")?seam:
                         part.Contains("_Trim")?trim:part.Contains("_Stencil")?stencil:
                         part.Contains("_Tip_Lens")?(part.EndsWith("_L")?redLens:greenLens):
-                        part.Contains("_Exhaust_Recess")?recess:part.Contains("_Exhaust_Accent")?accent:
+                        part.Contains("_Refuel_Panel")?hatch:part.Contains("_Expansion")?thermal:
+                        part.Contains("_Exhaust_Recess")?recess:
+                        part.Contains("_Exhaust_Accent")||part.Contains("_Exhaust_Decor_Rings")?accent:
                         part.Contains("_Inlet_Lip")||part.Contains("_Exhaust_Band")?rim:
                         part.Contains("_Exhaust_")?heat:
                         part.Contains("_Elevon_")||part.Contains("_Fin_")?controls:skin;
@@ -314,7 +320,8 @@ namespace Hanger51.EditorTools
                !name.Contains("_Shadow") && !name.Contains("_Petals") &&
                !name.Contains("_Stencil") && !name.Contains("_Lens") &&
                !name.Contains("_Exhaust_Recess") && !name.Contains("_Exhaust_Accent") &&
-               !name.Contains("_Exhaust_Band");
+               !name.Contains("_Exhaust_Band") && !name.Contains("_Expansion") &&
+               !name.Contains("_Refuel_Panel") && !name.Contains("_Exhaust_Decor_Rings");
 
         private static Transform FindPart(GameObject model, string name)
         {
@@ -340,7 +347,7 @@ namespace Hanger51.EditorTools
             var span=Mathf.Min(bounds.size.x,bounds.size.z);
             if(Mathf.Abs(length-32.73f)>.15f || Mathf.Abs(span-16.94f)>.12f)
                 throw new InvalidOperationException("Unexpected SR-71 scale: "+bounds.size);
-            Debug.Log("H51 Step 193B2 PASS: "+Parts.Length+" separate exterior meshes; length "+
+            Debug.Log("H51 Step 193B3 PASS: "+Parts.Length+" separate exterior meshes; length "+
                 length.ToString("F2")+" m; span "+span.ToString("F2")+" m. Shape is approximate.");
         }
 

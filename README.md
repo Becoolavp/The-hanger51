@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193B3 — final exterior visual polish candidate (local generation pending)
+
+Developer approves B2 general appearance and requests final red marking/caution/RESCUE/NO STEP detail, visual aerial refueling hatch, skin line accents and visible concentric exhaust decoration. Added a separate B3 generator with 70 named exterior groups and 15 aircraft material definitions. Primary B2 shape preserved. Closed visual hatch, painted warning markings, stylised skin accents and decorative recess rings are nonfunctional artistic approximations, not verified livery/engine/thermal engineering geometry. Same **Step 193 > SR-71 Refined Exterior Workshop > Generate, Import & Launch Walkaround** menu now targets SR71ExteriorPolished; previous generated folders and sofar untouched. F6 review top/rear/side. README and [193B guide](Tools/Blender/SR71RefinedExterior.md) updated. Local Blender/Unity execution and visual approval pending before next development phase.
+
+
 ### Step 193B2 — screenshot-directed exterior refinement (local generation pending)
 
 Developer reports 193B1 looks better but requests more detail and stronger exhaust appearance. Eight screenshots show nearly flat exhaust shadow faces, surface speckling, narrow chine profile and sparse detailing. Added decorative shadowed rear recess, contrasting exterior plates/bands, broader visual wing/chine shape, cut-edge topology correction, raised restrained seams, angular canopy refinement, small fictional markings and coloured tip lenses. 49 named mesh groups and dedicated 13 aircraft materials. Same **Step 193 > SR-71 Refined Exterior Workshop > Generate, Import & Launch Walkaround** menu now targets separate SR71ExteriorDetail folder/scene; previous generated models and sofar preserved. No functional internals or measured geometry, no exact livery claim. Local generation and screenshot approval pending. See [193B guide](Tools/Blender/SR71RefinedExterior.md).
