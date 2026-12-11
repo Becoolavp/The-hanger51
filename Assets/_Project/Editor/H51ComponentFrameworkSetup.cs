@@ -46,7 +46,7 @@ namespace Hanger51.EditorTools
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Output);
                 Selection.activeObject = prefab;
                 EditorGUIUtility.PingObject(prefab);
-                Debug.Log("H51 Step 188: built " + Output + ". Place in an empty disposable scene, frame it, press Play, and select the fixture root in the Hierarchy.");
+                Debug.Log("H51 Step 188: built " + Output + ". Use Launch Ready-to-Play Test World or Place or Select Test in Current World in the Step 188 menu.");
             }
             catch (Exception e) { Debug.LogError("H51 Step 188 build failed: " + e); }
             finally { EditorSceneManager.ClosePreviewScene(preview); }
@@ -131,7 +131,7 @@ namespace Hanger51.EditorTools
                 DrawDefaultInspector();
             if (!EditorApplication.isPlaying)
             {
-                EditorGUILayout.HelpBox("Place one fixture in a disposable scene and press Play. Select the fixture root to use its test controls here.", MessageType.Info);
+                EditorGUILayout.HelpBox("Enter Play mode to use these controls, or use Step 188 > Open Component Test Controls.", MessageType.Info);
                 return;
             }
             EditorGUILayout.Space();

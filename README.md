@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 188 follow-up — One-click component test workflow (local validation pending)
+
+Developer showed the generated Step 188 assembly in the scene but had selected a child mesh rather than the demo root. Added **Hanger 51 > Aircraft Development > Step 188 > Launch Ready-to-Play Test World**, **Place or Select Test in Current World**, and **Open Component Test Controls**. The launch command generates/reuses a separate test scene, includes camera/light/floor, selects the fixture and enters Play mode after prompting about unsaved scene edits. Current-world placement selects an existing fixture or adds one near the Scene view pivot, is Undoable and does not save the scene. The independent editor window exposes existing live fixture controls without requiring Inspector selection. No production scenes, runtime component behavior, input settings or existing aircraft were changed; new workflow awaits local testing. See [Step 188 guide](Tools/Blender/ComponentFramework.md).
+
 ### Step 188 — Extensible aircraft component foundation (local validation pending)
 
 Added an isolated component state/definition framework with arbitrary aircraft-specific IDs, explicit mount compatibility, fastener/connector state, custom service veto, unique physical serials, usage/damage tracking, and validated JSON snapshots. A fictional test prefab reuses the Step 187 generated model and demonstrates animated removal/reinstallation, connection readiness, damage and explicit local save/load. Run **Hanger 51 > Aircraft Development > Step 188 > Validate Component Framework**, then **Build Component Test Prefab** and test only in a disposable scene using the fixture root's Inspector in Play mode. See [Step 188 guide](Tools/Blender/ComponentFramework.md). Existing P-51 code, scenes, inventory, flight and Step 187 tooling are untouched. No real aircraft systems, global save integration, production interactions or automatic manual-to-model conversion are included yet. Rollback: revert this commit; Step 187 remains intact.
