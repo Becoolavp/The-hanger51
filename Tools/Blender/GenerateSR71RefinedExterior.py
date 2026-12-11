@@ -90,12 +90,14 @@ def main():
         return vals
     def samples(rows,n):
         return [rows[0][0]+(rows[-1][0]-rows[0][0])*i/n for i in range(n+1)]
-    def rings(name,rings,m,cap=True,smooth=True):
+    def rings(name,rings,m,cap=True,smooth=True,reverse=False):
         n=len(rings[0]);v=[v for ring in rings for v in ring]
         f=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i)
            for j in range(len(rings)-1) for i in range(n)]
         if cap:
             f += [tuple(reversed(range(n))),tuple(range(len(v)-n,len(v)))]
+        if reverse:
+            f=[tuple(reversed(face)) for face in f]
         return mesh(name,v,f,m,smooth,closed=cap)
     def tubes(name,paths,radius,m):
         # Thin surface seam/paint accents. Build batched low-sided tube meshes.
@@ -227,13 +229,15 @@ def main():
              (5,1.28),(8,1.23),(10.5,1.14),(12.6,1.01),(13.45,.91)]
         def circle(y,r,n=96):
             return [(xc+r*math.cos(2*math.pi*k/n),y,r*math.sin(2*math.pi*k/n)) for k in range(n)]
-        def radial(name,profile,m,cap=False):
-            return rings(name,[circle(y,r) for y,r in profile],m,cap)
+        def radial(name,profile,m,cap=False,reverse=True):
+            # With this X/Z ring order, increasing Y needs reversed winding
+            # for outward-facing normals; the forward return lip runs backward.
+            return rings(name,[circle(y,r) for y,r in profile],m,cap,reverse=reverse)
         radial("SR71_Nacelle_"+label,[(y,interp(pod,y)[0]) for y in samples(pod,108)],skin)
         # Return lip normals are defined by the ordered loop; render both sides
         # in the Unity visual material for the thin decorative recess surfaces.
         radial("SR71_Inlet_Lip_"+label,[(-3.61,1.065),(-3.82,1.015),(-3.87,.96),
-                                        (-3.82,.89),(-3.58,.86),(-3.39,.86)],metal)
+                                        (-3.82,.89),(-3.58,.86),(-3.39,.86)],metal,reverse=False)
         radial("SR71_Inlet_Cone_"+label,[(-5.35,.012),(-5.1,.16),(-4.62,.40),(-4.0,.66),
                                          (-3.43,.75)],skin,True)
         radial("SR71_Inlet_Shadow_"+label,[(-3.38,.87),(-3.36,.86)],shadow,True)
@@ -252,7 +256,7 @@ def main():
                     v.append((xc+r*math.cos(t),y,r*math.sin(t)))
             for j in range(2):
                 for i in range(4):
-                    q=start+j*5+i;f.append((q,q+1,q+6,q+5))
+                    q=start+j*5+i;f.append((q,q+5,q+6,q+1))
         mesh("SR71_Exhaust_Petals_"+label,v,f,heat,True,False)
         tubes("SR71_Nacelle_Seams_"+label,
               [[(xc+(interp(pod,y)[0]+.006)*math.cos(2*math.pi*i/96),y,
@@ -284,6 +288,8 @@ def main():
     bpy.ops.export_scene.fbx(filepath=str(out/"SR71_Exterior.fbx"),use_selection=True,
         object_types={"EMPTY","MESH"},axis_forward="-Z",axis_up="Y",global_scale=1.0,
         apply_unit_scale=True,bake_anim=False,add_leaf_bones=False)
+    if not (out/"SR71_Exterior.fbx").is_file() or (out/"SR71_Exterior.fbx").stat().st_size==0:
+        raise RuntimeError("FBX missing or empty")
     (out/"manifest.json").write_text(json.dumps({"schema":1,"aircraftId":"sr71.visual.refinement.v2",
         "units":"meters","lengthMeters":32.73,"spanMeters":16.94,"meshCount":len(parts),
         "accuracy":"Photo-inspired visual estimates only; no functional internals",

@@ -263,7 +263,11 @@ namespace Hanger51.EditorTools
                 var trim=Surface("SR71B_RedTrim",new Color(.28f,.038f,.028f),0,.35f,0);
                 // Thin visual surfaces may be seen from either side.
                 foreach(var mat in new[]{skin,controls,canopy,rim,heat,shadow,seam,trim})
-                    if(mat.HasProperty("_Cull"))mat.SetFloat("_Cull",0);
+                    if(mat.HasProperty("_Cull"))
+                    {
+                        mat.SetFloat("_Cull",0);
+                        EditorUtility.SetDirty(mat);
+                    }
                 foreach (var part in Parts)
                 {
                     var target = FindPart(instance, part);
@@ -388,7 +392,7 @@ namespace Hanger51.EditorTools
                 player.transform.position=b.center+direction*12f+sideDirection*13f;
                 player.transform.position=new Vector3(player.transform.position.x,.05f,player.transform.position.z);
                 player.transform.rotation=Quaternion.LookRotation(
-                    Vector3.ProjectOnPlane(-player.transform.position,Vector3.up));
+                    Vector3.ProjectOnPlane(b.center-player.transform.position,Vector3.up));
                 var cc=player.AddComponent<CharacterController>();
                 cc.height=1.8f;cc.radius=.28f;cc.center=new Vector3(0,.9f,0);
                 var camera=new GameObject("Player Camera").AddComponent<Camera>();
