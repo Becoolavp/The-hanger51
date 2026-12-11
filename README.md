@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 190 — Manifest-driven aircraft component import (local validation pending)
+
+Added a versioned authored JSON sidecar, schema validation, generic Step 188 assembly factory, automatic named mesh/material binding, mount/removal pose and service-point generation, and a separate diagnostic fixture with live controls. Use **Hanger 51 > Aircraft Development > Step 190 > Launch Manifest Test World**, then **Validate Manifest Pipeline** in Edit mode. Uses existing Step 187 fictional prefab and Step 189 materials; new generated output is isolated under `Assets/_Project/GeneratedAircraft/ManifestTest`. The sidecar is read automatically by Unity, not yet emitted by Blender; tool requirements are labels, service points are markers, and physical first-person interaction is the next pass. No existing aircraft, runtime controller, or `Assets/sofar.unity` scene file modified. Return to Previous World restores captured saved scene setup. See [Step 190 guide](Tools/Blender/ComponentManifest.md). Local compile/run pending.
+
 ### Step 189 visual acceptance update (2026-12-10)
 
 Developer launched the material showcase and provided a screenshot of the seven material samples in Play mode; all seven are visible, metals show different specular appearances, painted/rubber surfaces differ, and glass appears translucent. Developer approves the visual result. Labels overlap at the shown Game view aspect ratio (presentation issue only). Automated seven-material validation, repeated generation and return-to-previous-world checks have not been explicitly reported. Next planned pass is Step 190: manifest-driven aircraft-specific component definitions, stable mount/service-point identifiers and automatic prefab configuration; keep first-person testing and protection of `Assets/sofar.unity` as requirements. No production scene or material changes in this documentation update.
