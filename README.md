@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Current world recovery confirmed (2026-12-10)
+
+Developer reopened `Assets/sofar.unity` and reports the current world appears to work. The older `FirstPersonMovementTest` scene was opened by mistake; it is not the current world. Git blob hashes for `Assets/sofar.unity`, `Assets/sofar_Rebuilt.unity`, and `Assets/_Project/Scenes/FirstPersonMovementTest.unity` were identical before Step 187 and after Step 189. No rollback was necessary. Future instructions should identify `Assets/sofar.unity` as the working scene unless the developer explicitly changes it. Save the working scene before launching isolated tests and return to the captured saved scene setup. Step 189 material validation remains pending; do not advance on the assumption it passed.
+
 ### Step 189 — Material foundation and safe test-world return (local validation pending)
 
 Added **Hanger 51 > Aircraft Development > Return to Previous World** and integrated saved-scene setup capture into Step 188 launch. The earlier screenshot showed `sofar`; repository confirms `Assets/sofar.unity` exists alongside `Assets/sofar_Rebuilt.unity` and the original development scene. For a test launched before this update, manually reopen the correct saved scene; no prior scene history can be reconstructed reliably. Added **Step 189 > Launch Material Test World**, **Build Material Library**, and **Validate Material Library**: seven independent URP material assets, procedural albedo grain, transparent glass approximation and a separate static showcase scene. Generated assets are isolated and existing material edits are preserved. First-person testing remains required for serviceable components when runtime adapters are developed. No existing scene or aircraft files modified. See [Step 189 guide](Tools/Blender/MaterialPipeline.md). Local compile and visual validation pending.
@@ -35,7 +39,8 @@ Added an opt-in editor bridge under **Hanger 51 > Aircraft Development > Blender
 
 **Last updated:** 2026-12-10  
 **Active development branch:** `agent/merlin-engine-assembly`  
-**Primary scene:** `Assets/_Project/Scenes/FirstPersonMovementTest.unity`  
+**Primary working world (developer confirmed 2026-12-10):** `Assets/sofar.unity`  
+**Legacy prototype scene:** `Assets/_Project/Scenes/FirstPersonMovementTest.unity` (not the current world).  
 **Current focus:** playable/serviceable P-51D Mustang, aircraft maintenance interactions, world time/calendar, citizen schedules, day/night lighting, regional utilities/power demand, airport lighting, cockpit systems, Merlin engine service, and expanding aircraft systems.
 
 ### Latest verified milestone
