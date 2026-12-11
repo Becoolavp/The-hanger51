@@ -206,7 +206,7 @@ namespace Hanger51.EditorTools
             }
         }
 
-        private static InventoryUI CreateInventoryUi(
+        internal static InventoryUI CreateInventoryUi(
             PlayerInventory inventory,
             FirstPersonController firstPersonController,
             InventoryItemDropper itemDropper)
@@ -593,7 +593,7 @@ namespace Hanger51.EditorTools
             visual.SetActive(false);
         }
 
-        private static void EnsureInputSystemEventSystem()
+        internal static void EnsureInputSystemEventSystem()
         {
             EventSystem eventSystem = Object.FindFirstObjectByType<EventSystem>();
             GameObject eventSystemObject;

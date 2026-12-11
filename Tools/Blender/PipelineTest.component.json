@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "units": "meters",
+  "aircraftId": "fictional.fixture.manifest.v1",
+  "sourcePrefab": "Assets/_Project/GeneratedAircraft/PipelineTest/PipelineTest.prefab",
+  "parts": [
+    {
+      "id": "fixture.cap.v1",
+      "damageChannels": [
+        "seal",
+        "surface"
+      ]
+    },
+    {
+      "id": "fixture.spare.incompatible",
+      "damageChannels": [
+        "surface"
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "objectName": "H51_TestBase",
+      "materialId": "DarkSteel"
+    },
+    {
+      "objectName": "H51_TestHousing",
+      "materialId": "BrushedAluminum"
+    },
+    {
+      "objectName": "H51_TestRemovableCap",
+      "materialId": "PaintedOlive"
+    },
+    {
+      "objectName": "H51_CalibrationBlock",
+      "materialId": "Rubber"
+    }
+  ],
+  "mounts": [
+    {
+      "id": "fixture.upper.mount",
+      "visualName": "H51_TestRemovableCap",
+      "initialPartId": "fixture.cap.v1",
+      "acceptedPartIds": [
+        "fixture.cap.v1"
+      ],
+      "removalOffsetMeters": {
+        "x": 0,
+        "y": 0.8,
+        "z": 0
+      },
+      "fasteners": [
+        {
+          "id": "retainer.left",
+          "tool": "demo wrench",
+          "offsetMeters": {
+            "x": -0.15,
+            "y": 0.045,
+            "z": 0
+          },
+          "releasedOffsetMeters": {
+            "x": -0.22,
+            "y": 0.2,
+            "z": 0
+          },
+          "clearanceOffsetMeters": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          }
+        },
+        {
+          "id": "retainer.right",
+          "tool": "demo wrench",
+          "offsetMeters": {
+            "x": 0.15,
+            "y": 0.045,
+            "z": 0
+          },
+          "releasedOffsetMeters": {
+            "x": 0.22,
+            "y": 0.2,
+            "z": 0
+          },
+          "clearanceOffsetMeters": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "signal.port",
+          "tool": "hand",
+          "offsetMeters": {
+            "x": 0,
+            "y": 0,
+            "z": -0.23
+          },
+          "releasedOffsetMeters": {
+            "x": 0,
+            "y": 0.04,
+            "z": -0.24
+          },
+          "clearanceOffsetMeters": {
+            "x": 0,
+            "y": 0,
+            "z": -0.24
+          }
+        }
+      ]
+    }
+  ]
+}
