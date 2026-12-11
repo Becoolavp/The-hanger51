@@ -32,8 +32,8 @@ namespace Hanger51.AircraftFramework
         public string Hud => !fixture.Ready ? "Fixture unavailable" :
             "Load output " + fixture.DemoOutput(0).ToString("F0") + "% | Equipped: " +
             (inventory.EquippedItem == null ? "None" : inventory.EquippedItem.DisplayName) +
-            " | Bolts stored: " + StoredBoltCount();
-        private int StoredBoltCount()
+            (fixture.Installed(0) ? " | Bolts released: " : " | Bolts stored: ") + ReleasedBoltCount();
+        private int ReleasedBoltCount()
         {
             if (!fixture.Ready) return 0;
             int count=0;
@@ -46,8 +46,9 @@ namespace Hanger51.AircraftFramework
         {
             if(!fixture.Ready)return "Fixture unavailable";
             if(fixture.IsFastener(0,target.PointId))
-                return fixture.PointAttached(0,target.PointId) ? "Bolt: installed" :
-                    fixture.PointMotionComplete(0,FindPoint(target.PointId)) ? "Bolt: stored for reinstallation" : "Bolt: moving";
+                return !fixture.PointMotionComplete(0,FindPoint(target.PointId)) ? "Bolt: moving" :
+                    fixture.PointAttached(0,target.PointId) ? "Bolt: installed" :
+                    fixture.Installed(0) ? "Bolt: released, ready to reinstall" : "Bolt: stored";
             if(!string.IsNullOrEmpty(target.PointId) && target.PointId!=MountTarget)
                 return fixture.PointAttached(0,target.PointId) ? "Connector: attached" : "Connector: disconnected";
             var p=fixture.ReadOriginalPart(0);
@@ -90,8 +91,9 @@ namespace Hanger51.AircraftFramework
             dropper.OverrideDrop=Drop;
             CreateBoltSeats();
         }
-        // Test-only seating targets. A dark disc marks the empty seat; it is not
-        // a modeled bore or threaded hole. Actual hardware remains the same object.
+        // Permanent cap geometry, independent of attachment state. The dark discs
+        // approximate holes in this fixture only; future meshes should model real bores.
+        // Their separate triggers are enabled only when a seated cap has a loose bolt.
         private void CreateBoltSeats()
         {
             var shader=Shader.Find("Universal Render Pipeline/Lit");
@@ -105,10 +107,12 @@ namespace Hanger51.AircraftFramework
             {
                 if(!fixture.IsFastener(0,p.id))continue;
                 var seat=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                seat.name="Empty bolt seat "+p.id;
+                seat.name="Permanent bolt seat "+p.id;
                 seat.transform.SetPositionAndRotation(p.marker.position-p.marker.up*.013f,p.marker.rotation);
                 seat.transform.localScale=new Vector3(.062f,.004f,.062f);
-                seat.transform.SetParent(p.marker,true);
+                // Follow the cap through lift, carry, inventory and drop. The seat
+                // remains under the bolt head even when the bolt is installed.
+                seat.transform.SetParent(Cap,true);
                 var renderer=seat.GetComponent<Renderer>();
                 if(seatMaterial!=null)renderer.sharedMaterial=seatMaterial;
                 var solid=seat.GetComponent<Collider>();
@@ -120,27 +124,34 @@ namespace Hanger51.AircraftFramework
                 hit.size=new Vector3(1.2f,8f,1.2f);
                 var target=seat.AddComponent<H51ManifestServiceTarget>();
                 target.Configure(fixture,0,p.id);
-                seat.SetActive(false);
+                hit.enabled=false;
                 boltSeats.Add(p,seat);
             }
         }
         private void UpdateBoltPresentation()
         {
             bool installed=fixture.Installed(0);
-            bool capSeated=installed && Vector3.Distance(Cap.position,
-                fixture.Bindings[0].installedPose.position)<=.005f;
+            var pose=fixture.Bindings[0].installedPose;
+            bool capSeated=installed && Vector3.Distance(Cap.position,pose.position)<=.005f &&
+                Quaternion.Angle(Cap.rotation,pose.rotation)<=1f;
             foreach(var entry in boltSeats)
             {
                 var p=entry.Key;
                 bool attached=fixture.PointAttached(0,p.id);
                 bool settled=fixture.PointMotionComplete(0,p);
-                // Stay visible throughout extraction and reverse installation.
-                // Once fully released, keep the existing object hidden, not destroyed.
-                bool stored=!attached && settled;
-                if(p.hardware.gameObject.activeSelf==stored)
-                    p.hardware.gameObject.SetActive(!stored);
-                bool showSeat=stored && capSeated;
-                if(entry.Value.activeSelf!=showSeat)entry.Value.SetActive(showSeat);
+                // Released hardware remains staged in the air while the cap is
+                // seated. As soon as removal begins it is stored out of sight.
+                // It returns only after the cap finishes the installation motion.
+                // State and the actual hardware object are never recreated.
+                bool showHardware=capSeated;
+                if(p.hardware.gameObject.activeSelf!=showHardware)
+                    p.hardware.gameObject.SetActive(showHardware);
+                // The seat mesh is permanent and follows the cap. Only its
+                // interaction hitbox changes, so a carried/loose cap cannot be
+                // accidentally targeted as an installable bolt location.
+                var hit=entry.Value.GetComponent<BoxCollider>();
+                bool canTarget=capSeated && !attached && settled;
+                if(hit.enabled!=canTarget)hit.enabled=canTarget;
             }
         }
         private void RefreshItem(H51PartState state)
@@ -199,6 +210,10 @@ namespace Hanger51.AircraftFramework
                 if(fixture.Busy(0))return Deny("Wait for removal to finish.",out reason);
                 return true;
             }
+            if(fixture.IsFastener(0,t.PointId) &&
+                (!fixture.Installed(0) || Vector3.Distance(Cap.position,fixture.Bindings[0].installedPose.position)>.005f ||
+                 Quaternion.Angle(Cap.rotation,fixture.Bindings[0].installedPose.rotation)>1f))
+                return Deny("Seat the cap before servicing the bolts.",out reason);
             if(fixture.ToolFor(0,t.PointId)=="demo wrench" && !WrenchEquipped)
                 return Deny("Equip the demo wrench (I).",out reason);
             return t.Allowed(out reason);

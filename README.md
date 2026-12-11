@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 192 follow-up — permanent bolt seats and staged hardware (2026-12-11)
+
+Developer confirmed previous refinement looked better, then requested permanent attachment geometry and staged loose bolts. Step 192 now keeps bolt-seat visuals permanently attached to the cap, with only the interaction trigger conditional. Released bolts hover at their authored staging positions while the cap is seated; hide at cap removal, remain hidden while cap is off or returning, then reappear when seated for reinstallation. This supersedes the earlier immediate hide-on-release behavior. The same bolt objects and authoritative state are preserved; no duplication or condition reset. Test-only dark discs still approximate actual holes, and production geometry requirements remain. Connectors unchanged. Relaunch Step 192 after pull; no existing scenes modified. Local compilation and visual testing pending.
+
+
 ### Step 192 visual approval and stored fastener presentation (2026-12-11; follow-up local testing pending)
 
 Developer approved the initial inventory test. Added a scoped Step 192 presentation change: bolts animate out, hide when fully released, and retain a stored state. When the cap is seated, temporary empty-seat targets permit hold-E wrench reinstallation with reverse animation. No hardware is destroyed or duplicated. Cap prompts explicitly show the original part's health, hours, damage and short serial; bolt/connector prompts show attachment status rather than incorrectly displaying cap condition as hardware condition. H/J wear controls target the installed cap only. Ordinary fastener storage is abstracted; individual hardware condition/inventory, actual holes and receptacles, captive hardware exceptions and cable geometry remain production requirements. Existing Step 190/191 diagnostics and production scene files unchanged. Relaunch Step 192 after pulling. Local compile and revised gameplay validation pending.
