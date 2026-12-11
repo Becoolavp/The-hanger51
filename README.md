@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C5B — visual bay shape and surface fit lab (local test pending)
+
+C5A local screenshots/report: nose AABB 0/4244 outside; L/R 2904/6736 outside each, visible main-wheel upper-skin clipping. C5B isolated stylized model widens main visual openings, blends the wing-root art surfaces to give more visual space, matches door patches to the new openings, and derives recess roofs from the art surface. Nose exterior unchanged; original deployed gear meshes/positions retained. New F12 static-trial door toggle and F8 sampled vertical surface report (roof/closed door/outer skin); F7 old baseline retained, no revised path or complete fit proof. 172 named groups, same workshop, separate C5B output. No operational mechanism or real aircraft geometry claimed; local execution and visual approval pending. README and [guide](Tools/Blender/SR71GroundDisplay.md) updated. Previous scenes untouched.
+
+
 ### Step 193C5A — static game-mesh fit correction lab (local validation pending)
 
 C4 local screenshots show severe clipping and successful smooth animation. Baseline tire outside counts N 200/200, L/R 247/300; sampled crossings 296/550/534. Preserve C4 animation for comparison. New isolated C5A scene uses same C4 generator and 172 mesh groups, with a generic static fit lab: F10 toggles best of 24 axis-aligned rigid visual placements in existing bay AABBs, F11 baseline checkpoints, F8 full assembly vertex/envelope report plus phase-specific sampled baseline crossings, F7/F9 baseline controls. No resizing, hiding, new mechanical path or fit proof. Existing cavities/skin unchanged pending art-fit diagnostics; candidates may fail and may appear disconnected. Same Step 193 landing gear workshop generates separate C5A output. See [ground display guide](Tools/Blender/SR71GroundDisplay.md). Local execution and actual geometry correction pending. No production scene changes.
