@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C5A — static game-mesh fit correction lab (local validation pending)
+
+C4 local screenshots show severe clipping and successful smooth animation. Baseline tire outside counts N 200/200, L/R 247/300; sampled crossings 296/550/534. Preserve C4 animation for comparison. New isolated C5A scene uses same C4 generator and 172 mesh groups, with a generic static fit lab: F10 toggles best of 24 axis-aligned rigid visual placements in existing bay AABBs, F11 baseline checkpoints, F8 full assembly vertex/envelope report plus phase-specific sampled baseline crossings, F7/F9 baseline controls. No resizing, hiding, new mechanical path or fit proof. Existing cavities/skin unchanged pending art-fit diagnostics; candidates may fail and may appear disconnected. Same Step 193 landing gear workshop generates separate C5A output. See [ground display guide](Tools/Blender/SR71GroundDisplay.md). Local execution and actual geometry correction pending. No production scene changes.
+
+
 C4 follow-up: visible game-art hinge followers track actual door edge vertices through the preview; local animation and appearance remain unverified.
 
 ### Step 193C4 — game-only gear animation and sampled clearance preview (local test pending)
