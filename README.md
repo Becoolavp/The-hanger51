@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193C2 — actual visual well cutouts and panel motion repair (local test pending)
+
+C1 generated and played; developer reports mismatched doors, missing main wells and panels that report movement but do not visibly move. New isolated C2 generator/workshop uses actual lower wing and nose skin cutouts with matching separate door meshes, bounded visual wells and decorative frames; additional strut accents; four fictional access panels with deeper cavities. Unpack only the new test prefab instance before reparenting panel meshes, then validate actual mesh displacement and parent link. 151 named mesh groups and eight tires; no real retraction/fit validation, actual internal system layout or verified maintenance geometry. Earlier handbook unavailable through file search; use museum photographs for visual references only. Same **Step 193 > SR-71 Landing Gear and Access Workshop > Generate, Import & Launch Walkaround** menu, new SR71GroundDisplayC2 folder/scene, C1 outputs preserved. Local execution/visual checks pending; README and guide updated. No production scenes changed.
+
+
 Step 193C1 follow-up: permanent visible access-panel boundaries and eight-tire common floor-plane checks in both generator and Unity validator. Source changes only; local checks pending.
 
 ### Step 193C1 — deployed gear and first access openings (local validation pending)
