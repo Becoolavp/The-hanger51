@@ -6,6 +6,11 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 193B — refined SR-71 exterior visual pass (local validation pending)
+
+Developer screenshots confirm 193A basic shape but request significantly higher fidelity. Added separate 193B Blender generator and workshop, with 37 named exterior groups: sculpted continuous fuselage/chines, tapered wing/elevons and canted fins, black framed tandem canopy and separate glazing, decorative open-looking nacelle lips/cones and shallow rear recess/heat-toned external segments, panel seam and trim groups. Existing 193A and sofar preserved. Photo references from Smithsonian, NASA and USAF; no measured engineering contours or working propulsion internals. Dedicated URP materials, new walkaround with F6 front/top/side/rear review views. Menu **Step 193 > SR-71 Refined Exterior Workshop > Generate, Import & Launch Walkaround**. See [193B guide](Tools/Blender/SR71RefinedExterior.md). Local generation and visual approval pending; not a final-quality signoff.
+
+
 Step 193A follow-up: explicit URP glossy dark canopy material, no reliance on imported Blender shaders. The earlier scanned handbook was located but not used to derive measured contours; exterior remains approximate. Local validation pending.
 
 ### Step 193A — first aircraft-specific exterior workshop (local generation pending)
