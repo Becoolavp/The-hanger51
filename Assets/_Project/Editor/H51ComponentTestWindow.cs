@@ -141,7 +141,7 @@ namespace Hanger51.EditorTools
             {
                 // Build/validate the source before asking to leave the user's scene.
                 var prefab = GetOrBuildPrefab();
-                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                if (!H51TestWorldNavigation.PrepareToOpenTest()) return;
                 // Generate a separate scene only once. Never overwrite a user-edited scene.
                 Scene scene;
                 H51ComponentFrameworkDemo fixture;
@@ -194,6 +194,7 @@ namespace Hanger51.EditorTools
             {
                 if (GUILayout.Button("Launch Ready-to-Play Test World")) { Launch(); return; }
                 if (GUILayout.Button("Place or Select Test in Current World")) { PlaceInWorld(); return; }
+                if (GUILayout.Button("Return to Previous World")) { H51TestWorldNavigation.Return(); return; }
                 if (GUILayout.Button("Run 26 Framework Checks")) H51ComponentFrameworkSetup.Validate();
             }
             var scene = SceneManager.GetActiveScene();

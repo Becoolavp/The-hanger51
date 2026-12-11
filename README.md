@@ -6,6 +6,10 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
+### Step 189 — Material foundation and safe test-world return (local validation pending)
+
+Added **Hanger 51 > Aircraft Development > Return to Previous World** and integrated saved-scene setup capture into Step 188 launch. The earlier screenshot showed `sofar`; repository confirms `Assets/sofar.unity` exists alongside `Assets/sofar_Rebuilt.unity` and the original development scene. For a test launched before this update, manually reopen the correct saved scene; no prior scene history can be reconstructed reliably. Added **Step 189 > Launch Material Test World**, **Build Material Library**, and **Validate Material Library**: seven independent URP material assets, procedural albedo grain, transparent glass approximation and a separate static showcase scene. Generated assets are isolated and existing material edits are preserved. First-person testing remains required for serviceable components when runtime adapters are developed. No existing scene or aircraft files modified. See [Step 189 guide](Tools/Blender/MaterialPipeline.md). Local compile and visual validation pending.
+
 ### Step 188 acceptance update and gameplay testing requirement (2026-12-10)
 
 Developer reports the component test system seems to work after the streamlined test workflow update. Treat this as positive local smoke-test feedback, not confirmation of every one of the 26 checks or save/load cases; detailed logs were not supplied. The editor fixture remains a diagnostic aid, not the intended player experience.
