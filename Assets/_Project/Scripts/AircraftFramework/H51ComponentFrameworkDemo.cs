@@ -58,13 +58,12 @@ namespace Hanger51.AircraftFramework
         private void Report(bool success, string reason)
         { message = success ? "OK" : "Blocked: " + reason; }
 
-        private void OnGUI()
+        public void DrawTestControls()
         {
             if (assembly == null) return;
             var p = assembly.ReadPart(serial);
             var m = assembly.ReadMount(MountId);
             if (p == null || m == null) return;
-            GUILayout.BeginArea(new Rect(12, 12, 365, 520), GUI.skin.box);
             GUILayout.Label("H51 Step 188 — fictional component fixture");
             GUILayout.Label("Serial: " + serial);
             GUILayout.Label("Health: " + p.health.ToString("F1") + "% | hours: " + p.hours.ToString("F1"));
@@ -78,20 +77,20 @@ namespace Hanger51.AircraftFramework
                 p.health * (1f - p.damage.First(d => d.id == "seal").severity) : 0f;
             GUILayout.Label("Fictional output: " + output.ToString("F1") + "%");
             if (GUILayout.Button(fastened ? "Release retainer" : "Secure retainer"))
-                Report(assembly.TrySetFastener(MountId, Fastener, !fastened, out var r), r);
+                Report(assembly.TrySetFastener(MountId, Fastener, !fastened, out var result1), result1);
             if (GUILayout.Button(connected ? "Disconnect signal" : "Connect signal"))
-                Report(assembly.TrySetConnector(MountId, Connector, !connected, out var r), r);
+                Report(assembly.TrySetConnector(MountId, Connector, !connected, out var result2), result2);
             customLock = GUILayout.Toggle(customLock, "Aircraft-specific removal lock");
             if (GUILayout.Button("Remove cap"))
-                Report(assembly.TryRemove(MountId, out var r), r);
+                Report(assembly.TryRemove(MountId, out var result3), result3);
             if (GUILayout.Button("Install original cap"))
-                Report(assembly.TryInstall(serial, MountId, out var r), r);
+                Report(assembly.TryInstall(serial, MountId, out var result4), result4);
             if (GUILayout.Button("Try incompatible part"))
-                Report(assembly.TryInstall(wrongSerial, MountId, out var r), r);
+                Report(assembly.TryInstall(wrongSerial, MountId, out var result5), result5);
             if (GUILayout.Button("Simulate usage: +2 h, -5 health"))
-                Report(assembly.TryRecordUsage(serial, 2, 5, out var r), r);
+                Report(assembly.TryRecordUsage(serial, 2, 5, out var result6), result6);
             if (GUILayout.Button("Simulate seal damage: 30%"))
-                Report(assembly.TrySetDamage(serial, "seal", 0.3f, out var r), r);
+                Report(assembly.TrySetDamage(serial, "seal", 0.3f, out var result7), result7);
             if (GUILayout.Button("Save fixture snapshot to local disk"))
             {
                 try { File.WriteAllText(SavePath, assembly.SaveJson()); message = "Saved local fixture snapshot."; }
@@ -120,7 +119,6 @@ namespace Hanger51.AircraftFramework
                 catch (Exception e) { message = e.Message; }
             }
             GUILayout.Label(message);
-            GUILayout.EndArea();
         }
     }
 }

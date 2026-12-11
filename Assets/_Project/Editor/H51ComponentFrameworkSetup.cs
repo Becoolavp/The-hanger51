@@ -46,7 +46,7 @@ namespace Hanger51.EditorTools
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Output);
                 Selection.activeObject = prefab;
                 EditorGUIUtility.PingObject(prefab);
-                Debug.Log("H51 Step 188: built " + Output + ". Place in an empty disposable scene, frame it, and press Play.");
+                Debug.Log("H51 Step 188: built " + Output + ". Place in an empty disposable scene, frame it, press Play, and select the fixture root in the Hierarchy.");
             }
             catch (Exception e) { Debug.LogError("H51 Step 188 build failed: " + e); }
             finally { EditorSceneManager.ClosePreviewScene(preview); }
@@ -117,6 +117,25 @@ namespace Hanger51.EditorTools
                 Debug.Log("H51 Step 188 PASS: " + count + " component framework checks.");
             }
             catch (Exception e) { Debug.LogError("H51 Step 188 FAIL after " + count + " checks: " + e); }
+        }
+    }
+
+    // Editor-only controls avoid runtime IMGUI input limitations with new Input System.
+    [CustomEditor(typeof(H51ComponentFrameworkDemo))]
+    public sealed class H51ComponentFrameworkDemoInspector : Editor
+    {
+        public override bool RequiresConstantRepaint() => EditorApplication.isPlaying;
+        public override void OnInspectorGUI()
+        {
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
+                DrawDefaultInspector();
+            if (!EditorApplication.isPlaying)
+            {
+                EditorGUILayout.HelpBox("Place one fixture in a disposable scene and press Play. Select the fixture root to use its test controls here.", MessageType.Info);
+                return;
+            }
+            EditorGUILayout.Space();
+            ((H51ComponentFrameworkDemo)target).DrawTestControls();
         }
     }
 }
