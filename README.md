@@ -6,7 +6,12 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
-### Step 191 — First-person component service test (local validation pending)
+### Step 191 initial gameplay acceptance (2026-12-10)
+
+Developer reports the first-person test looks good and approves the result. This is positive user feedback, not a recorded pass of every interaction or automated check. Keep the existing first-person control conventions, staged extraction, visible feedback, component identity and scene isolation. Next planned pass is Step 192: inspect and integrate existing inventory/tool handling, physical component pickup/carry/drop and installation targeting, then demonstrate a fictional functional system reacting to component state. Do not migrate the P-51 or alter Assets/sofar.unity before isolated tests pass. Production holes/receptacles and aircraft-specific service procedures remain requirements. This is a documentation-only checkpoint.
+
+
+### Step 191 — First-person component service test (developer approved initial test; detailed checks pending)
 
 Added **Hanger 51 > Aircraft Development > Step 191 > Launch First-Person Maintenance Test** and setup validation. Reuses existing FirstPersonController/FirstPersonCameraSmoother in a separate generated workbench scene with manifest service hitboxes, contextual tint, hold-E progress, interruption, and blocked-operation feedback. Editor diagnostic and player actions share Step 188 state. Optional authored clearance waypoint enables straight extraction then lateral movement, reversed for installation. H is a test-only wear shortcut. No production tool enforcement, inventory, threaded holes or plug receptacles yet; production geometry requirements remain. No existing gameplay scene or legacy player controller changed. See [Step 191 guide](Tools/Blender/FirstPersonService.md). Return to Previous World or reopen Assets/sofar.unity. Local compile and runtime validation pending.
 

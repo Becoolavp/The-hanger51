@@ -7,3 +7,6 @@ WASD/mouse, C crouch, Escape unlocks mouse, click Game view to resume. Aim at in
 Manifest point clearanceOffsetMeters is an optional Unity authoring-axis waypoint offset from seated position. Demo bolts withdraw vertically first then move sideways; connector withdraws along its authored direction, then settles aside. Installation reverses the path. This fixture does not model threaded bores, plug receptacles or true loosening rotation; future production geometry still requires them. Existing older test prefabs can be rebuilt with Step 190/191. Test scene is separate and is not added to build settings. No legacy player scripts, scenes or Input System settings modified.
 
 Acceptance: setup validation PASS, movement/look/crouch works, contextual highlight and hold feedback, interrupted hold cancels, attached hardware blocks removal, individual bolts withdraw straight then sideways, connector moves out, cap lifts, all reinstall and readiness returns, diagnostic condition retained, no duplicate actions while holding E, no red errors. Return to previous saved world. Local compile/play still pending.
+
+## Developer feedback (2026-12-10)
+Developer approves the initial first-person test. Individual checklist results and automated validation logs have not been reported. Step 192 is the next planned pass; no gameplay changes in this checkpoint.
