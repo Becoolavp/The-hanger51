@@ -1,0 +1,21 @@
+# Step 188 — Aircraft component foundation
+
+Step 187 Blender pipeline was reported working by the developer. Step 188 adds an independent component state model and a fictional fixture; existing P-51, inventory, flight, scenes and Blender generator are unchanged. No production aircraft geometry or aircraft-specific engineering data is introduced.
+
+## Architecture
+- Part definition ID is a stable, aircraft/variant-specific string; a new physical part gets a separate GUID serial. Mounts explicitly list compatible definition IDs. No universal part-type enum. A custom aircraft can define new types, mounts, fasteners, ports and damage channels without editing the core.
+- One assembly owns installed and locally removed stock. Mount ownership is authoritative, visuals are followers. Release/disconnect before removal; installation does not automatically secure or connect anything. Optional aircraft-specific service veto permits additional requirements. Policies must be side-effect-free and main-thread-only; no universal real-world maintenance sequence is claimed.
+- Health, usage hours and custom damage channels stay with the serial through removal/reinstall. Aircraft-specific simulation supplies wear and failure laws; connector state and mechanical readiness are queryable, not a universal physics simulation.
+- Versioned JSON snapshot restores identity, condition, mounts and connection state only after validating the entire candidate. Definition IDs must remain stable; migrations, save registry and cross-aircraft ownership transfer are not implemented. Restoring the same snapshot to two live assemblies would duplicate identity; callers must replace the original rather than clone it.
+- Definitions are constructed in code in this first pass, not imported from manuals. A future manifest importer should separate authored source/overrides from generated assets. No hardcoded restrictions on aircraft geometry or specialized equipment.
+- Step 187's FBX and colliders are reused. The test adds mount/removal pose markers and a simple animated visual follower. Production fastener meshes, first-person E-key interactions, tool checks, inventory adapters, richer animations/materials, and actual system solvers are later work. The demo has a deliberately fictional output formula.
+
+## Test in Unity (Edit mode)
+1. Pull agent/merlin-engine-assembly and wait for compilation.
+2. Hanger 51 > Aircraft Development > Step 188 > Validate Component Framework. Expect PASS in the Console (26 checks), including rejection of incompatible parts, a custom service veto, identity/condition preservation, invalid snapshot rejection, and arbitrary aircraft vocabulary.
+3. Hanger 51 > Aircraft Development > Step 188 > Build Component Test Prefab. It uses the local Step 187 generated prefab; if absent, run Blender Pipeline first. New asset: Assets/_Project/GeneratedAircraft/ComponentFrameworkTest/ComponentFrameworkTest.prefab. It does not modify the open scene.
+4. Create a separate empty test scene (do not overwrite the game scene). Drag in the selected prefab, frame it with the scene camera and position the Game camera so the assembly is visible. Press Play. Demo buttons appear in the Game view; only use one fixture instance at a time.
+5. Try removal while secured (blocked). Release retainer and disconnect signal, turn on custom removal lock (blocked), turn it off, remove (cap animates up). Try incompatible part (blocked), reinstall original and secure/connect. Simulate usage and seal damage and observe the demo output. Save snapshot, change condition, then load to restore; stop/restart Play and load again to verify persistence. Snapshot file is H51_Step188_Demo.json under Application.persistentDataPath, separate from any production save. Save only on explicit button click.
+6. Repeat Step 187 and check a normal P-51 maintenance flow as a regression check. Do not save the fixture into the gameplay scene. Report errors/screenshots before migrating any existing aircraft.
+
+Rollback: revert the Step 188 commit (do not reset/force push); remove the locally generated ComponentFrameworkTest folder and its .meta if present, and delete the optional demo save if desired. Step 187 is untouched. Local Unity compile/run pending. Do not treat the fictional fixture as a real aircraft or maintenance procedure.

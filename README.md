@@ -6,12 +6,17 @@ The Hanger 51 is a first-person aviation maintenance and flight game built in Un
 
 ## Current Development Handoff
 
-### Step 187 — Blender-to-Unity aircraft asset pipeline (local validation pending)
+### Step 188 — Extensible aircraft component foundation (local validation pending)
 
-Added an opt-in editor bridge under **Hanger 51 > Aircraft Development > Blender Pipeline**. It discovers or accepts the local Blender executable, runs a disposable background generator, imports a fictional multi-part FBX, verifies a 1-meter calibration cube and four independent meshes, and saves a test prefab with simple colliders. No existing aircraft, gameplay scene, runtime system, or Git LFS configuration was changed. Run from Edit mode, inspect the generated prefab and Console, and report the PASS/FAIL result before building production aircraft. See [Tools/Blender/README.md](Tools/Blender/README.md) for the full test and file layout. Blender/Unity local execution is not yet verified.
+Added an isolated component state/definition framework with arbitrary aircraft-specific IDs, explicit mount compatibility, fastener/connector state, custom service veto, unique physical serials, usage/damage tracking, and validated JSON snapshots. A fictional test prefab reuses the Step 187 generated model and demonstrates animated removal/reinstallation, connection readiness, damage and explicit local save/load. Run **Hanger 51 > Aircraft Development > Step 188 > Validate Component Framework**, then **Build Component Test Prefab** and test only in a disposable scene. See [Step 188 guide](Tools/Blender/ComponentFramework.md). Existing P-51 code, scenes, inventory, flight and Step 187 tooling are untouched. No real aircraft systems, global save integration, production interactions or automatic manual-to-model conversion are included yet. Rollback: revert this commit; Step 187 remains intact.
 
 
-**Last updated:** 2026-11-24  
+### Step 187 — Blender-to-Unity aircraft asset pipeline (developer reported working)
+
+Added an opt-in editor bridge under **Hanger 51 > Aircraft Development > Blender Pipeline**. It discovers or accepts the local Blender executable, runs a disposable background generator, imports a fictional multi-part FBX, verifies a 1-meter calibration cube and four independent meshes, and saves a test prefab with simple colliders. No existing aircraft, gameplay scene, runtime system, or Git LFS configuration was changed. Run from Edit mode, inspect the generated prefab and Console, and report the PASS/FAIL result before building production aircraft. See [Tools/Blender/README.md](Tools/Blender/README.md) for the full test and file layout. Developer reported successful generation/import and prefab inspection on 2026-12-10; detailed console output was not supplied.
+
+
+**Last updated:** 2026-12-10  
 **Active development branch:** `agent/merlin-engine-assembly`  
 **Primary scene:** `Assets/_Project/Scenes/FirstPersonMovementTest.unity`  
 **Current focus:** playable/serviceable P-51D Mustang, aircraft maintenance interactions, world time/calendar, citizen schedules, day/night lighting, regional utilities/power demand, airport lighting, cockpit systems, Merlin engine service, and expanding aircraft systems.
