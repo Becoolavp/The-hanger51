@@ -15,12 +15,12 @@ namespace Hanger51.EditorTools
     public sealed class H51SR71GroundWorkshop : EditorWindow
     {
         private const string PrefKey = "Hanger51.Blender.Executable";
-        private const string Output = "Assets/_Project/GeneratedAircraft/SR71GroundDisplayC5B5";
+        private const string Output = "Assets/_Project/GeneratedAircraft/SR71GroundDisplayC5B6";
         private const string ModelPath = Output + "/SR71_Exterior.fbx";
         private const string PrefabPath = Output + "/SR71_Exterior.prefab";
         private const string Script = "Tools/Blender/GenerateSR71GroundDisplayC5B5.py";
         private static readonly string[] Parts = { "SR71_Fuselage", "SR71_Canopy_Front_Frame", "SR71_Canopy_Front_Glass", "SR71_Canopy_Rear_Frame", "SR71_Canopy_Rear_Glass", "SR71_Nose_Seams", "SR71_Nose_Trim", "SR71_Wing_L", "SR71_Elevon_Inner_L", "SR71_Elevon_Outer_L", "SR71_Nacelle_L", "SR71_Inlet_Lip_L", "SR71_Inlet_Cone_L", "SR71_Inlet_Shadow_L", "SR71_Exhaust_Rim_L", "SR71_Exhaust_Petals_L", "SR71_Exhaust_Shadow_L", "SR71_Fin_L", "SR71_Fin_Seam_L", "SR71_Wing_Seams_L", "SR71_Wing_Trim_L", "SR71_Nacelle_Seams_L", "SR71_Wing_R", "SR71_Elevon_Inner_R", "SR71_Elevon_Outer_R", "SR71_Nacelle_R", "SR71_Inlet_Lip_R", "SR71_Inlet_Cone_R", "SR71_Inlet_Shadow_R", "SR71_Exhaust_Rim_R", "SR71_Exhaust_Petals_R", "SR71_Exhaust_Shadow_R", "SR71_Fin_R", "SR71_Fin_Seam_R", "SR71_Wing_Seams_R", "SR71_Wing_Trim_R", "SR71_Nacelle_Seams_R", "SR71_Wing_Fairing_L", "SR71_Wing_Stencil_L", "SR71_Tip_Lens_L", "SR71_Exhaust_Recess_L", "SR71_Exhaust_Accent_L", "SR71_Exhaust_Band_L", "SR71_Wing_Fairing_R", "SR71_Wing_Stencil_R", "SR71_Tip_Lens_R", "SR71_Exhaust_Recess_R", "SR71_Exhaust_Accent_R", "SR71_Exhaust_Band_R", "SR71_Body_Trim", "SR71_Body_Expansion", "SR71_Refuel_Panel", "SR71_Refuel_Trim", "SR71_Refuel_Stencil", "SR71_Rescue_Stencil_L", "SR71_Rescue_Stencil_R", "SR71_Rescue_Trim_L", "SR71_Rescue_Trim_R", "SR71_Wing_Warning_Stencil_L", "SR71_Wing_Expansion_L", "SR71_Wing_Red_Trim_L", "SR71_Exhaust_Decor_Rings_L", "SR71_Nacelle_Expansion_L", "SR71_Fin_Stencil_L", "SR71_Wing_Warning_Stencil_R", "SR71_Wing_Expansion_R", "SR71_Wing_Red_Trim_R", "SR71_Exhaust_Decor_Rings_R", "SR71_Nacelle_Expansion_R", "SR71_Fin_Stencil_R", "SR71_Service_Cavity_L", "SR71_Service_Cavity_R", "SR71_Service_Cavity_NoseBay", "SR71_Access_Door_L", "SR71_Access_Door_R", "SR71_Gear_Tire_N1", "SR71_Gear_Hub_N1", "SR71_Gear_Cap_N1", "SR71_Gear_HubDetail_N1", "SR71_Gear_Tire_N2", "SR71_Gear_Hub_N2", "SR71_Gear_Cap_N2", "SR71_Gear_HubDetail_N2", "SR71_Gear_Upper_N", "SR71_Gear_Rod_N", "SR71_Gear_Axle_N", "SR71_Gear_Door_N_A", "SR71_Gear_Door_N_B", "SR71_Gear_Tire_L1", "SR71_Gear_Hub_L1", "SR71_Gear_Cap_L1", "SR71_Gear_HubDetail_L1", "SR71_Gear_Tire_L2", "SR71_Gear_Hub_L2", "SR71_Gear_Cap_L2", "SR71_Gear_HubDetail_L2", "SR71_Gear_Tire_L3", "SR71_Gear_Hub_L3", "SR71_Gear_Cap_L3", "SR71_Gear_HubDetail_L3", "SR71_Gear_Upper_L", "SR71_Gear_Rod_L", "SR71_Gear_Axle_L", "SR71_Gear_Bay_L", "SR71_Gear_Door_L_A", "SR71_Gear_Door_L_B", "SR71_Gear_Tire_R1", "SR71_Gear_Hub_R1", "SR71_Gear_Cap_R1", "SR71_Gear_HubDetail_R1", "SR71_Gear_Tire_R2", "SR71_Gear_Hub_R2", "SR71_Gear_Cap_R2", "SR71_Gear_HubDetail_R2", "SR71_Gear_Tire_R3", "SR71_Gear_Hub_R3", "SR71_Gear_Cap_R3", "SR71_Gear_HubDetail_R3", "SR71_Gear_Upper_R", "SR71_Gear_Rod_R", "SR71_Gear_Axle_R", "SR71_Gear_Bay_R", "SR71_Gear_Door_R_A", "SR71_Gear_Door_R_B", "SR71_Access_Seam_L", "SR71_Access_Seam_R", "SR71_Service_Cavity_Forward_L", "SR71_Service_Cavity_Forward_R", "SR71_Access_Door_Forward_L", "SR71_Access_Door_Forward_R", "SR71_Access_Seam_Forward_L", "SR71_Access_Seam_Forward_R", "SR71_Access_Frame_L", "SR71_Access_Frame_R", "SR71_Access_Frame_Forward_L", "SR71_Access_Frame_Forward_R", "SR71_Gear_WellFrame_N", "SR71_Gear_WellRibs_N", "SR71_Gear_Collar_N", "SR71_Gear_Brace_N", "SR71_Gear_Line_N", "SR71_Gear_WellFrame_L", "SR71_Gear_WellRibs_L", "SR71_Gear_Collar_L", "SR71_Gear_Brace_L", "SR71_Gear_Line_L", "SR71_Gear_WellFrame_R", "SR71_Gear_WellRibs_R", "SR71_Gear_Collar_R", "SR71_Gear_Brace_R", "SR71_Gear_Line_R", "SR71_Gear_DoorHinges_N", "SR71_Gear_DoorHinges_L", "SR71_Gear_DoorHinges_R", "SR71_Gear_BrakeDisc_L1", "SR71_Gear_BrakeCover_L1", "SR71_Gear_BrakeDisc_L2", "SR71_Gear_BrakeCover_L2", "SR71_Gear_BrakeDisc_L3", "SR71_Gear_BrakeCover_L3", "SR71_Gear_BrakeDisc_R1", "SR71_Gear_BrakeCover_R1", "SR71_Gear_BrakeDisc_R2", "SR71_Gear_BrakeCover_R2", "SR71_Gear_BrakeDisc_R3", "SR71_Gear_BrakeCover_R3", "SR71_Gear_PreviewPivot_N_A", "SR71_Gear_PreviewPivot_N_B", "SR71_Gear_PreviewPivot_L_A", "SR71_Gear_PreviewPivot_L_B", "SR71_Gear_PreviewPivot_R_A", "SR71_Gear_PreviewPivot_R_B" };
-        private const string ScenePath = Output + "/SR71GroundWalkaroundC5B5.unity";
+        private const string ScenePath = Output + "/SR71GroundWalkaroundC5B6.unity";
         private static bool launchAfterImport;
         private static readonly StringBuilder Log = new StringBuilder();
         private static Process process;
@@ -58,9 +58,9 @@ namespace Hanger51.EditorTools
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("Step 193C5B5 / continuous visual doors", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Preserves the C5B2 upper silhouette with continuous lower art door surfaces; not engineering geometry. " +
-                "Only reserved SR71GroundDisplayC5B5 assets are regenerated. Earlier models and main world are preserved.",
+            EditorGUILayout.LabelField("Step 193C5B6 / game mesh pose comparison", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("Reuses C5B5 art meshes with a generic visual placement comparison; not engineering geometry. " +
+                "Only reserved SR71GroundDisplayC5B6 assets are regenerated. Earlier models and main world are preserved.",
                 MessageType.Info);
             using (new EditorGUI.DisabledScope(process != null))
             {
@@ -256,26 +256,26 @@ namespace Hanger51.EditorTools
                 PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 instance.name = "H51_SR71_Exterior";
                 // Versioned materials preserve the earlier inspection assets.
-                var skin=Surface("SR71C5B5_Skin",new Color(.042f,.047f,.054f),.09f,.31f,.045f);
-                var controls=Surface("SR71C5B5_Controls",new Color(.050f,.056f,.063f),.08f,.28f,.045f);
-                var canopy=Surface("SR71C5B5_Glazing",new Color(.035f,.059f,.078f),.23f,.72f,0);
-                var rim=Surface("SR71C5B5_Rim",new Color(.12f,.13f,.14f),.58f,.36f,.07f);
-                var heat=Surface("SR71C5B5_Heat",new Color(.105f,.085f,.069f),.53f,.29f,.11f);
-                var shadow=Surface("SR71C5B5_Shadow",new Color(.003f,.004f,.005f),0,0,0);
-                var seam=Surface("SR71C5B5_Seam",new Color(.026f,.029f,.033f),0,.23f,0);
-                var trim=Surface("SR71C5B5_RedTrim",new Color(.54f,.061f,.044f),0,.25f,0);
-                var stencil=Surface("SR71C5B5_Stencil",new Color(.69f,.71f,.70f),0,.22f,0);
-                var recess=Surface("SR71C5B5_Recess",new Color(.028f,.025f,.023f),.05f,.15f,.04f);
-                var accent=Surface("SR71C5B5_Accent",new Color(.22f,.175f,.13f),.38f,.38f,.06f);
-                var redLens=Surface("SR71C5B5_RedLens",new Color(.36f,.026f,.026f),.1f,.65f,0);
-                var greenLens=Surface("SR71C5B5_GreenLens",new Color(.025f,.23f,.10f),.1f,.65f,0);
-                var hatch=Surface("SR71C5B5_Hatch",new Color(.062f,.068f,.075f),.08f,.27f,.025f);
-                var thermal=Surface("SR71C5B5_Thermal",new Color(.069f,.075f,.081f),.09f,.22f,0);
-                var tire=Surface("SR71C5B5_NoseRubber",new Color(.045f,.047f,.049f),0,.19f,.035f);
-                var silverTire=Surface("SR71C5B5_MainRubber",new Color(.32f,.33f,.34f),.07f,.22f,.05f);
-                var gearMetal=Surface("SR71C5B5_GearMetal",new Color(.46f,.48f,.50f),.38f,.46f,.035f);
-                var chrome=Surface("SR71C5B5_HubsRod",new Color(.65f,.67f,.69f),.65f,.72f,.02f);
-                var bay=Surface("SR71C5B5_Bay",new Color(.075f,.08f,.085f),.1f,.20f,0);
+                var skin=Surface("SR71C5B6_Skin",new Color(.042f,.047f,.054f),.09f,.31f,.045f);
+                var controls=Surface("SR71C5B6_Controls",new Color(.050f,.056f,.063f),.08f,.28f,.045f);
+                var canopy=Surface("SR71C5B6_Glazing",new Color(.035f,.059f,.078f),.23f,.72f,0);
+                var rim=Surface("SR71C5B6_Rim",new Color(.12f,.13f,.14f),.58f,.36f,.07f);
+                var heat=Surface("SR71C5B6_Heat",new Color(.105f,.085f,.069f),.53f,.29f,.11f);
+                var shadow=Surface("SR71C5B6_Shadow",new Color(.003f,.004f,.005f),0,0,0);
+                var seam=Surface("SR71C5B6_Seam",new Color(.026f,.029f,.033f),0,.23f,0);
+                var trim=Surface("SR71C5B6_RedTrim",new Color(.54f,.061f,.044f),0,.25f,0);
+                var stencil=Surface("SR71C5B6_Stencil",new Color(.69f,.71f,.70f),0,.22f,0);
+                var recess=Surface("SR71C5B6_Recess",new Color(.028f,.025f,.023f),.05f,.15f,.04f);
+                var accent=Surface("SR71C5B6_Accent",new Color(.22f,.175f,.13f),.38f,.38f,.06f);
+                var redLens=Surface("SR71C5B6_RedLens",new Color(.36f,.026f,.026f),.1f,.65f,0);
+                var greenLens=Surface("SR71C5B6_GreenLens",new Color(.025f,.23f,.10f),.1f,.65f,0);
+                var hatch=Surface("SR71C5B6_Hatch",new Color(.062f,.068f,.075f),.08f,.27f,.025f);
+                var thermal=Surface("SR71C5B6_Thermal",new Color(.069f,.075f,.081f),.09f,.22f,0);
+                var tire=Surface("SR71C5B6_NoseRubber",new Color(.045f,.047f,.049f),0,.19f,.035f);
+                var silverTire=Surface("SR71C5B6_MainRubber",new Color(.32f,.33f,.34f),.07f,.22f,.05f);
+                var gearMetal=Surface("SR71C5B6_GearMetal",new Color(.46f,.48f,.50f),.38f,.46f,.035f);
+                var chrome=Surface("SR71C5B6_HubsRod",new Color(.65f,.67f,.69f),.65f,.72f,.02f);
+                var bay=Surface("SR71C5B6_Bay",new Color(.075f,.08f,.085f),.1f,.20f,0);
                 // Preserve a dark, matte false recess while leaving ornamental
                 // ring highlights readable from the rear inspection view.
                 // Thin visual surfaces may be seen from either side.
@@ -388,7 +388,7 @@ namespace Hanger51.EditorTools
                 tires++;
             }
             if(tires!=8)throw new InvalidOperationException("Expected eight tire meshes.");
-            Debug.Log("H51 Step 193C5B5 PASS: "+Parts.Length+" separate meshes, eight tire contact bounds; length "+
+            Debug.Log("H51 Step 193C5B6 PASS: "+Parts.Length+" separate meshes, eight tire contact bounds; length "+
                 length.ToString("F2")+" m; span "+span.ToString("F2")+" m; parked height "+bounds.size.y.ToString("F2")+" m. Visual envelope only; local contours and gear clearance are not validated.");
         }
 
@@ -454,7 +454,7 @@ namespace Hanger51.EditorTools
                 camera.gameObject.AddComponent<AudioListener>();
                 player.AddComponent<Hanger51.Player.FirstPersonController>();
                 var inspection=player.AddComponent<H51SR71PhotoInspection>();
-                inspection.Configure(camera,model.transform,"STEP 193C5B5 — Visual fold comparison",true);
+                inspection.Configure(camera,model.transform,"STEP 193C5B6 — Visual pose comparison",true);
                 var service=player.AddComponent<H51GroundPanelInteractor>();
                 service.Configure(camera);
                 foreach(string side in new[]{"L","R","Forward_L","Forward_R"})
@@ -490,7 +490,7 @@ namespace Hanger51.EditorTools
                         knuckle.transform.position=Vector3.Lerp(endA,endB,t);
                         knuckle.transform.rotation=Quaternion.FromToRotation(Vector3.up,axis);
                         knuckle.transform.localScale=new Vector3(.065f,.065f,.065f);
-                        knuckle.GetComponent<Renderer>().sharedMaterial=Surface("SR71C5B5_AccessHinge",
+                        knuckle.GetComponent<Renderer>().sharedMaterial=Surface("SR71C5B6_AccessHinge",
                             new Color(.28f,.30f,.32f),.48f,.44f,0);
                         DestroyImmediate(knuckle.GetComponent<Collider>());
                     }
@@ -508,7 +508,7 @@ namespace Hanger51.EditorTools
                     var displacement=Vector3.Distance(closedWorld,door.TransformPoint(probe));
                     pivot.rotation=closedRotation;
                     if(displacement<.08f)throw new InvalidOperationException("Panel visual did not move: "+side);
-                    Debug.Log("H51 C5B5 panel mesh motion verified in setup: "+side+" "+displacement.ToString("F2")+" m");
+                    Debug.Log("H51 C5B6 panel mesh motion verified in setup: "+side+" "+displacement.ToString("F2")+" m");
                     // Fixed opening target stays reachable when the panel is raised.
                     var target=new GameObject("Access opening target "+side);
                     target.transform.position=db.center+outward*.07f;
@@ -524,18 +524,18 @@ namespace Hanger51.EditorTools
                 var stairs=H51InspectionStairs.Build(
                     new Vector3(b.center.x,0,b.center.z)+direction*9f+sideDirection*8f,
                     Quaternion.LookRotation(-sideDirection,Vector3.up),
-                    Surface("SR71C5B5_StairFrame",new Color(.70f,.50f,.12f),.2f,.35f,0),
-                    Surface("SR71C5B5_StairTread",new Color(.17f,.19f,.20f),.35f,.28f,0),
-                    Surface("SR71C5B5_StairRubber",new Color(.045f,.045f,.045f),0,.12f,0));
+                    Surface("SR71C5B6_StairFrame",new Color(.70f,.50f,.12f),.2f,.35f,0),
+                    Surface("SR71C5B6_StairTread",new Color(.17f,.19f,.20f),.35f,.28f,0),
+                    Surface("SR71C5B6_StairRubber",new Color(.045f,.045f,.045f),0,.12f,0));
                 player.AddComponent<H51InspectionStairControls>().Configure(camera,stairs);
                 // The animation is an independent artistic rig in this test scene.
                 // It does not drive flight physics, hydraulics or production aircraft.
-                var previewRig=new GameObject("C5B5 visual bay and door comparison");
-                var preview=previewRig.AddComponent<H51GearContinuousDoorPreview>();
-                var assemblies=new System.Collections.Generic.List<H51GearContinuousDoorPreview.Assembly>();
+                var previewRig=new GameObject("C5B6 visual bay and door comparison");
+                var preview=previewRig.AddComponent<H51GearVisualPosePreview>();
+                var assemblies=new System.Collections.Generic.List<H51GearVisualPosePreview.Assembly>();
                 foreach(string label in new[]{"N","L","R"})
                 {
-                    var a=new H51GearContinuousDoorPreview.Assembly();
+                    var a=new H51GearVisualPosePreview.Assembly();
                     a.label=label;
                     var upper=FindPart(model,"SR71_Gear_Upper_"+label).GetComponent<Renderer>().bounds;
                     var gear=new GameObject("Visual gear group "+label).transform;
@@ -574,7 +574,7 @@ namespace Hanger51.EditorTools
                     }
                     a.doors=new Transform[2];a.openAngles=new float[2];
                     a.doorColliders=new MeshCollider[2];
-                    var links=new System.Collections.Generic.List<H51GearContinuousDoorPreview.VisualLink>();
+                    var links=new System.Collections.Generic.List<H51GearVisualPosePreview.VisualLink>();
                     for(int i=0;i<2;i++)
                     {
                         string tag=i==0?"A":"B";
@@ -607,9 +607,9 @@ namespace Hanger51.EditorTools
                                 var strap=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                                 strap.name="Nose door interior visual hinge "+tag;
                                 strap.transform.SetParent(previewRig.transform,true);
-                                strap.GetComponent<Renderer>().sharedMaterial=Surface("SR71C5B5_NoseHinge",new Color(.13f,.14f,.15f),.35f,.3f,0);
+                                strap.GetComponent<Renderer>().sharedMaterial=Surface("SR71C5B6_NoseHinge",new Color(.13f,.14f,.15f),.35f,.3f,0);
                                 DestroyImmediate(strap.GetComponent<Collider>());
-                                links.Add(new H51GearContinuousDoorPreview.VisualLink{
+                                links.Add(new H51GearVisualPosePreview.VisualLink{
                                     door=door,edgeLocal=door.InverseTransformPoint(edge),
                                     fixedAnchor=edge,visual=strap.transform});
                             }
